@@ -5,3 +5,5 @@ soundfile
 pedalboard
 kokoro-onnx
 opencv-python-headless
+jsonschema
+pytest

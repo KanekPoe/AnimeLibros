@@ -32,3 +32,7 @@ salidas/
 # Almacén local cuando no hay T440s (ver herramientas/entorno.sh)
 datos/
 .venv/
+
+# Excepciones pequeñas: imagen de referencia de las pruebas, y muestras y hojas de contacto de revisión
+!herramientas/titeres/pruebas/referencia/*.png
+!revision/**/*.png

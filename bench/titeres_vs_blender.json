@@ -1,0 +1,40 @@
+{
+ "maquina": "nube, 4 núcleos, Blender usa todos los hilos en una lámina a la vez",
+ "nota": "titeres: un solo proceso por lámina (sin repartir núcleos); Blender usaba los 4 hilos. 'cuadros' = PNG del recuadro para animar.py; 'clip' = mp4 por tubería a ffmpeg.",
+ "laminas": {
+  "i013": {
+   "cuadros": 848,
+   "blender_ms": 296,
+   "titeres_ms_cuadros": 14.3,
+   "titeres_ms_componer": 4.9,
+   "titeres_ms_clip": 12.8,
+   "veces_mas_rapido": 20.7,
+   "duracion_clip": 35.333333,
+   "duracion_audio": 35.333
+  },
+  "i017": {
+   "cuadros": 606,
+   "blender_ms": 685,
+   "titeres_ms_cuadros": 33.9,
+   "titeres_ms_componer": 11.4,
+   "titeres_ms_clip": 25.3,
+   "veces_mas_rapido": 20.2,
+   "duracion_clip": 25.25,
+   "duracion_audio": 25.25
+  },
+  "i011": {
+   "cuadros": 601,
+   "blender_ms": 571,
+   "titeres_ms_cuadros": 30.2,
+   "titeres_ms_componer": 7.6,
+   "titeres_ms_clip": 21.7,
+   "veces_mas_rapido": 18.9,
+   "duracion_clip": 25.041667,
+   "duracion_audio": 25.042
+  }
+ },
+ "mediana_blender_ms": 571,
+ "mediana_titeres_ms": 30.2,
+ "veces_mas_rapido": 18.9,
+ "criterio_2x": true
+}

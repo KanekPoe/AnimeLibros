@@ -1,7 +1,7 @@
 """Arma y renderiza en Blender una escena de títeres a partir de manifiesto.json.
 
 Corre dentro de Blender, sin pantalla:
-  blender -b --factory-startup -P escena_blender.py -- <titeres/<lamina>> [--muestras S] [--solo-cuadros a,b]
+  blender -b --factory-startup -P escena_blender.py -- <titeres/<lamina>> [--muestras S] [--solo-cuadros a,b] [--salida DIR]
 
 Cada pieza es un plano con su textura (emisión pura: el gris del grabado sale tal cual),
 colgado de un hueso de un esqueleto 2D con los huesos en las articulaciones. Los
@@ -329,7 +329,7 @@ sc.render.border_min_y, sc.render.border_max_y = 1 - by1 / H, 1 - by0 / H
 print(f"animación armada en {time.time() - t0:.1f} s; recuadro {bx1 - bx0}x{by1 - by0} de {W}x{H}; "
       f"{sum(b - a + 1 for a, b in TRAMOS)} cuadros", flush=True)
 
-out = D / "render"; out.mkdir(exist_ok=True)
+out = Path(opt.get("--salida", D / "render")).resolve(); out.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(D / "escena.blend"))
 t0 = time.time()
 for fa, fb in TRAMOS:
@@ -339,6 +339,6 @@ for fa, fb in TRAMOS:
 dt = time.time() - t0
 n = sum(b - a + 1 for a, b in TRAMOS)
 # el recorte real lo da el primer cuadro (Blender redondea el recuadro a píxeles)
-meta = dict(fps=FPS, tramos=TRAMOS, recuadro=[bx0, by0, bx1, by1], ancho=W, alto=H, s_por_cuadro=round(dt / n, 2))
+meta = dict(motor="blender", segundos_render=round(dt, 1), ms_por_cuadro=round(1000 * dt / n), fps=FPS, tramos=TRAMOS, recuadro=[bx0, by0, bx1, by1], ancho=W, alto=H, s_por_cuadro=round(dt / n, 2))
 (out / "meta.json").write_text(json.dumps(meta, indent=1))
 print(f"RENDER {n} cuadros en {dt:.0f} s ({dt / n:.2f} s/cuadro) -> {out}", flush=True)
