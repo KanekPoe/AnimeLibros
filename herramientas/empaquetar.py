@@ -3,11 +3,12 @@
 subtítulos, descripción y miniatura.
 
 Uso (T440s):  /mnt/contenido/anime_3412/venv/bin/python empaquetar.py --libro .../el_cuervo [--calidad final]
-Escribe en <libro>/master/ y copia lo publicable a /mnt/contenido/animalibros/publicar/<slug>/.
+Escribe en <libro>/master/ y copia lo publicable a $ANIMALIBROS_DATOS/publicar/<slug>/.
 """
 import argparse, json, re, shutil, subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from rutas import PUBLICAR
 
 FUENTE = "/usr/share/fonts/truetype/freefont/FreeSerif.ttf"
 FUENTE_IT = "/usr/share/fonts/truetype/freefont/FreeSerifItalic.ttf"
@@ -78,7 +79,7 @@ def main():
         if e["lineas"] and e["estrofa"] not in ini_est:
             ini_est[e["estrofa"]] = e["ini"]
     caps = [f"{mmss(0 if s is None else ini_est[s] - 1.0)} {nombre}" for s, nombre in CAPITULOS]
-    pub = Path("/mnt/contenido/animalibros/publicar") / slug; pub.mkdir(parents=True, exist_ok=True)
+    pub = PUBLICAR / slug; pub.mkdir(parents=True, exist_ok=True)
     (pub / "capitulos.txt").write_text("\n".join(caps) + "\n", encoding="utf-8")
     desc = f"""El cuervo — Edgar Allan Poe
 Traducción de Juan Antonio Pérez Bonalde · Ilustraciones de Gustave Doré

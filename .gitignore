@@ -28,3 +28,7 @@ venv/
 
 # Copias locales de lo publicable (el original vive en la T440s)
 salidas/
+
+# Almacén local cuando no hay T440s (ver herramientas/entorno.sh)
+datos/
+.venv/

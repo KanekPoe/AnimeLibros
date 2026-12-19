@@ -15,8 +15,9 @@ import argparse, hashlib, json, re
 from pathlib import Path
 import numpy as np
 import soundfile as sf
+from rutas import MODELOS_VOZ
 
-MODELOS = Path("/mnt/contenido/modelos_voz/kokoro")
+MODELOS = MODELOS_VOZ / "kokoro"
 SR = 24000
 
 # pausas (s)

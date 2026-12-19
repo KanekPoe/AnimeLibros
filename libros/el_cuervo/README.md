@@ -22,7 +22,7 @@ poema.txt ─► voz.py (Kokoro em_alex, 0.88×) ─► narracion.wav + guion.js
 
 - `poema.txt` (este folder) es el texto limpio. Define qué lámina va en cada verso y cómo se pronuncian palabras antiguas (`fué {fue}`).
 - Los archivos pesados están en la T440s, en `/mnt/contenido/animalibros/libros/el_cuervo/`, y el paquete final en `/mnt/contenido/animalibros/publicar/el_cuervo/`.
-- Comandos: ver la cabecera de cada script en `herramientas/`.
+- Comandos: ver la cabecera de cada script en `herramientas/`, o correr todo con `bash herramientas/producir.sh el_cuervo final` (también en la nube: ver [docs/entorno-nube.md](../../docs/entorno-nube.md)).
 
 ## Decisiones y hallazgos
 
