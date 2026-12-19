@@ -1,0 +1,373 @@
+#!/usr/bin/env python3
+"""Animación tipo "libro ilustrado animado" a partir de guion.json + láminas.
+
+Composición 16:9: la lámina a la izquierda (cámara lenta: zoom y paneo, parpadeo
+de vela, niebla), los versos a la derecha apareciendo al ritmo de la voz, polvo
+flotando, grano y viñeta. Todo en CPU (Pillow + numpy) y por tramos en paralelo.
+
+Uso (T440s):
+  PY=/mnt/contenido/anime_3412/venv/bin/python
+  $PY animar.py --libro .../el_cuervo --calidad borrador      # 960x540, 12 fps
+  $PY animar.py --libro .../el_cuervo --calidad final         # 1920x1080, 24 fps
+  $PY animar.py --libro ... --calidad final --solo 120,150 --png muestra   # cuadros sueltos (s)
+"""
+import argparse, json, math, os, re, subprocess, sys
+from multiprocessing import Pool
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+FUENTE = "/usr/share/fonts/truetype/freefont/FreeSerif.ttf"
+FUENTE_IT = "/usr/share/fonts/truetype/freefont/FreeSerifItalic.ttf"
+
+OSCURO = np.array([16, 12, 9], np.float32)       # tinta
+CLARO = np.array([236, 223, 198], np.float32)    # papel
+FONDO = (13, 11, 9)
+C_VIVO = np.array([238, 228, 208], np.float32)
+C_TENUE = np.array([128, 118, 104], np.float32)
+C_ROJO = np.array([196, 52, 40], np.float32)
+REFRAN = re.compile(r"«?¡\s*[Nn]unca (?:más|jamás)!»?")
+COLA = 6.0          # segundos de cierre después de la narración
+GRANO = 2.0         # amplitud del grano (antes 5.5: pesaba ~3x más sin aportar nada visible)
+GRANO_HZ = 12       # cambios de grano por segundo
+
+CALIDADES = {"borrador": (0.5, 12, 26, "veryfast"), "final": (1.0, 24, 19, "medium")}
+
+
+def suave(u):
+    u = min(max(u, 0.0), 1.0)
+    return u * u * (3 - 2 * u)
+
+
+class Escena:
+    def __init__(self, libro, S, fps):
+        self.libro = Path(libro); self.S = S; self.fps = fps
+        self.W, self.H = int(1920 * S), int(1080 * S)
+        g = json.loads((self.libro / "guion.json").read_text(encoding="utf-8"))
+        self.enun = [e for e in g["enunciados"] if e["lineas"]]
+        self.titulo = g["enunciados"][0]
+        self.dur_voz = g["duracion"]
+        self.dur = self.dur_voz + COLA
+        self.nfr = int(math.ceil(self.dur * fps))
+        self._laminas()
+        self._estrofas()
+        self.cache = {}
+        rng = np.random.default_rng(7)
+        self.fondo = self._fondo(rng)
+        self.vineta = self._vineta()
+        # grano ligero: poca amplitud, generado a media resolución (más suave) y cambiando a 12 Hz;
+        # el grano fino que cambia cada cuadro no se ve tras la compresión de YouTube y triplica el peso
+        gh, gw = self.H // 2, self.W // 2
+        self.grano = [np.asarray(Image.fromarray(np.clip(rng.normal(128, GRANO * 1.6, (gh, gw)), 0, 255).astype(np.uint8))
+                                 .resize((self.W, self.H), Image.BILINEAR), np.float32)[..., None] - 128.0
+                      for _ in range(8)]
+        n = 70
+        self.polvo = dict(x=rng.uniform(0, 1, n), y=rng.uniform(0, 1, n), vx=rng.uniform(-0.004, 0.006, n),
+                          vy=rng.uniform(-0.012, -0.002, n), r=rng.uniform(0.8, 2.4, n), a=rng.uniform(0.10, 0.35, n),
+                          f=rng.uniform(0.1, 0.5, n), ph=rng.uniform(0, 6.28, n))
+        win_w, win_h = int(660 * S), int(950 * S)
+        self.win = (int(95 * S), (self.H - win_h) // 2, win_w, win_h)
+        self.mask_win = self._mascara(win_w, win_h, int(46 * S))
+        self.niebla = self._niebla(rng, int(win_w * 1.6), int(win_h * 1.6), 28 * S)
+
+    # ---------- preparación ----------
+    def _laminas(self):
+        cambios, prev = [], None
+        for e in self.enun:
+            if e["lamina"] != prev:
+                cambios.append([e["ini"] - 0.35, e["lamina"]]); prev = e["lamina"]
+        for i, c in enumerate(cambios):
+            c.append(cambios[i + 1][0] if i + 1 < len(cambios) else self.enun[-1]["fin"] + 1.2)
+        self.tramos = cambios      # [inicio, lamina, fin]
+        self.refranes = [e["ini"] for e in self.enun if e["voz"].startswith("Dijo el cuervo") or REFRAN.search(" ".join(e["lineas"][-1:]))]
+
+    def _estrofas(self):
+        est = {}
+        for e in self.enun:
+            est.setdefault(e["estrofa"], []).append(e)
+        self.est = [est[k] for k in sorted(est)]
+
+    def _fondo(self, rng):
+        h, w = self.H, self.W
+        base = np.zeros((h, w, 3), np.float32) + np.array(FONDO, np.float32)
+        ruido = Image.fromarray((rng.uniform(0, 255, (h // 8, w // 8))).astype(np.uint8)).resize((w, h), Image.BICUBIC)
+        ruido = np.asarray(ruido.filter(ImageFilter.GaussianBlur(6 * self.S)), np.float32)[..., None] / 255.0
+        return np.clip(base + (ruido - 0.5) * 10, 0, 255)
+
+    def _vineta(self):
+        y, x = np.mgrid[0:self.H, 0:self.W].astype(np.float32)
+        dx, dy = (x - self.W / 2) / (self.W / 2), (y - self.H / 2) / (self.H / 2)
+        d = np.sqrt(dx * dx * 0.9 + dy * dy * 1.1)
+        return (1.0 - 0.42 * np.clip(d - 0.35, 0, 1) ** 1.6)[..., None].astype(np.float32)
+
+    def _mascara(self, w, h, borde):
+        m = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(m).rectangle([borde, borde, w - borde, h - borde], fill=255)
+        m = m.filter(ImageFilter.GaussianBlur(borde * 0.55))
+        return np.asarray(m, np.float32)[..., None] / 255.0
+
+    def _niebla(self, rng, w, h, sigma):
+        from scipy.ndimage import gaussian_filter
+        capas = []
+        for s in (sigma, sigma * 2.6):
+            r = gaussian_filter(rng.normal(0, 1, (h, w)), s)
+            r = (r - r.min()) / (r.max() - r.min())
+            capas.append(r.astype(np.float32))
+        return capas
+
+    def lamina(self, nombre, alto):
+        clave = (nombre, alto)
+        if clave not in self.cache:
+            im = Image.open(self.libro / "fuente/ilustraciones" / f"{nombre}.jpg").convert("L")
+            im = ImageOps.autocontrast(im, cutoff=0.4)
+            k = alto / im.height
+            im = im.resize((int(im.width * k), alto), Image.LANCZOS)
+            im = im.filter(ImageFilter.UnsharpMask(radius=1.1 * max(k, 1) * 0.6, percent=55, threshold=2))
+            a = np.asarray(im, np.float32)[..., None] / 255.0
+            rgb = OSCURO + (CLARO - OSCURO) * (a ** 1.05)
+            self.cache[clave] = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
+        return self.cache[clave]
+
+    # ---------- texto ----------
+    def bloque_estrofa(self, ie):
+        clave = ("est", ie)
+        if clave in self.cache:
+            return self.cache[clave]
+        S = self.S
+        x0, x1 = int(840 * S), int(1840 * S)
+        ancho, alto = x1 - x0, int(900 * S)
+        lineas = [(e["n"], l, j > 0) for e in self.est[ie] for j, l in enumerate(e["lineas"])]
+        tam = int(44 * S)
+        while True:
+            f = ImageFont.truetype(FUENTE, tam)
+            paso = int(tam * 1.42)
+            anch = max(f.getlength(l) + (56 * S if c else 0) for _, l, c in lineas)
+            if (anch <= ancho and paso * len(lineas) <= alto) or tam <= 18 * S:
+                break
+            tam -= 1
+        y = (self.H - paso * len(lineas)) // 2
+        items = []
+        for n, l, cont in lineas:
+            sangria = int(56 * S) if cont else 0
+            w = int(f.getlength(l)) + 4; h = paso
+            m = Image.new("L", (w, h), 0); d = ImageDraw.Draw(m)
+            d.text((0, int(tam * 0.18)), l, font=f, fill=255)
+            rojo = Image.new("L", (w, h), 0)
+            mm = REFRAN.search(l)
+            if mm:
+                xa = f.getlength(l[:mm.start()])
+                ImageDraw.Draw(rojo).text((xa, int(tam * 0.18)), l[mm.start():mm.end()], font=f, fill=255)
+            items.append(dict(n=n, x=x0 + sangria, y=y, m=np.asarray(m, np.float32)[..., None] / 255.0,
+                              r=np.asarray(rojo, np.float32)[..., None] / 255.0))
+            y += paso
+        self.cache[clave] = items
+        return items
+
+    # ---------- cuadro ----------
+    def cuadro(self, t):
+        S = self.S
+        fr = self.fondo.copy()
+        prim = self.enun[0]["ini"]
+        if t < prim - 0.6:
+            self._titulo(fr, t, prim)
+        else:
+            a_ent = suave((t - (prim - 1.4)) / 1.2)
+            a_sal = 1.0 - suave((t - (self.dur_voz - 1.0)) / 1.6)
+            if a_ent * a_sal > 0.001:
+                self._ventana(fr, t, a_ent * a_sal)
+                self._versos(fr, t, a_ent * a_sal)
+            if t > self.dur_voz - 1.0:
+                self._final(fr, t)
+        self._polvo(fr, t)
+        fr *= self.vineta
+        fr += self.grano[int(t * GRANO_HZ) % len(self.grano)]
+        return np.clip(fr, 0, 255).astype(np.uint8)
+
+    def _render_lamina(self, nombre, t, t0, t1, idx):
+        x, y, w, h = self.win
+        z_ref = 0.0
+        for r in self.refranes:
+            if r - 0.2 <= t <= r + 2.2:
+                z_ref = max(z_ref, 0.035 * math.sin(math.pi * suave((t - r + 0.2) / 2.4)))
+        u = suave((t - t0) / max(t1 - t0, 1e-3))
+        z = 1.03 + 0.09 * u + z_ref
+        im = self.lamina(nombre, int(h * 1.3))
+        sc = max(w / im.width, h / im.height)
+        cw, ch = w / (sc * z), h / (sc * z)
+        dirs = [(0.5, 0.35, 0.5, 0.6), (0.4, 0.5, 0.6, 0.45), (0.6, 0.6, 0.45, 0.4), (0.5, 0.65, 0.5, 0.4)]
+        ax, ay, bx, by = dirs[idx % len(dirs)]
+        cx = (ax + (bx - ax) * u) * im.width; cy = (ay + (by - ay) * u) * im.height
+        cx = min(max(cx, cw / 2), im.width - cw / 2); cy = min(max(cy, ch / 2), im.height - ch / 2)
+        caja = (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
+        return np.asarray(im.resize((w, h), Image.BICUBIC, box=caja), np.float32)
+
+    def _ventana(self, fr, t, alfa):
+        x, y, w, h = self.win
+        capa, peso = np.zeros((h, w, 3), np.float32), 0.0
+        X = 1.4
+        for i, (t0, nom, t1) in enumerate(self.tramos):
+            if t0 - X / 2 <= t <= t1 + X / 2:
+                a = suave((t - (t0 - X / 2)) / X) if i > 0 else 1.0
+                if i + 1 < len(self.tramos):
+                    a *= 1.0 - suave((t - (t1 - X / 2)) / X)
+                if a > 0.001:
+                    capa += a * self._render_lamina(nom, t, t0, t1, i); peso += a
+        if peso <= 0:
+            return
+        capa /= max(peso, 1.0) if peso > 1 else 1.0
+        parp = 1.0 + 0.022 * math.sin(6.28 * 1.3 * t) + 0.013 * math.sin(6.28 * 3.1 * t + 1.7) + 0.008 * math.sin(6.28 * 7.3 * t)
+        capa *= parp
+        n1, n2 = self.niebla
+        ox = int((t * 9 * self.S) % (n1.shape[1] - w)); oy = int((math.sin(t * 0.05) * 0.5 + 0.5) * (n1.shape[0] - h))
+        ox2 = int((n2.shape[1] - w) * (0.5 + 0.5 * math.sin(t * 0.031))); oy2 = int((t * 4 * self.S) % (n2.shape[0] - h))
+        nb = 0.6 * n1[oy:oy + h, ox:ox + w] + 0.4 * n2[oy2:oy2 + h, ox2:ox2 + w]
+        nb = np.clip((nb - 0.45) * 2.2, 0, 1)[..., None] * 0.16
+        capa = capa + (np.array([150, 140, 125], np.float32) - capa) * nb
+        m = self.mask_win * alfa
+        reg = fr[y:y + h, x:x + w]
+        reg += (capa - reg) * m
+
+    def _versos(self, fr, t, alfa):
+        for ie, est in enumerate(self.est):
+            t_ini = est[0]["ini"] - 0.25
+            t_fin = (self.est[ie + 1][0]["ini"] - 0.9) if ie + 1 < len(self.est) else self.dur_voz - 1.2
+            if not (t_ini - 0.1 <= t <= t_fin + 0.9):
+                continue
+            a_est = 1.0 - suave((t - t_fin) / 0.8)
+            fin_n = {e["n"]: (e["ini"], e["fin"]) for e in est}
+            for it in self.bloque_estrofa(ie):
+                ini, fin = fin_n[it["n"]]
+                a = suave((t - (ini - 0.15)) / 0.55) * a_est * alfa
+                if a <= 0.002:
+                    continue
+                vivo = 1.0 - suave((t - (fin + 0.2)) / 0.9)
+                col = C_TENUE + (C_VIVO - C_TENUE) * vivo
+                h, w = it["m"].shape[:2]
+                x, y = it["x"], it["y"]
+                h = min(h, fr.shape[0] - y); w = min(w, fr.shape[1] - x)
+                m, r = it["m"][:h, :w], it["r"][:h, :w]
+                c_r = C_TENUE * 0.6 + (C_ROJO - C_TENUE * 0.6) * (0.55 + 0.45 * vivo)
+                color = col * (1 - r) + c_r * r
+                reg = fr[y:y + h, x:x + w]
+                reg += (color - reg) * (m * a)
+
+    def _texto_centrado(self, fr, txt, y, tam, color, a, fuente=FUENTE):
+        if a <= 0.002:
+            return
+        clave = ("t", txt, tam, fuente)
+        if clave not in self.cache:
+            f = ImageFont.truetype(fuente, tam)
+            w = int(f.getlength(txt)) + 6; h = int(tam * 1.4)
+            m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).text((3, int(tam * 0.15)), txt, font=f, fill=255)
+            self.cache[clave] = np.asarray(m, np.float32)[..., None] / 255.0
+        m = self.cache[clave]; h, w = m.shape[:2]
+        x = (self.W - w) // 2
+        reg = fr[y:y + h, x:x + w]
+        reg += (np.asarray(color, np.float32) - reg) * (m * a)
+
+    def _vineta_central(self, fr, nombre, cy, alto, a):
+        if a <= 0.002:
+            return
+        im = self.lamina(nombre, alto)
+        arr = np.asarray(im, np.float32); h, w = arr.shape[:2]
+        x, y = (self.W - w) // 2, cy - h // 2
+        clave = ("m", nombre, alto)
+        if clave not in self.cache:
+            g = np.asarray(Image.open(self.libro / "fuente/ilustraciones" / f"{nombre}.jpg").convert("L").resize((w, h)), np.float32)
+            mm = np.clip((250 - g) / 40.0, 0, 1)   # el blanco del papel se vuelve transparente
+            mm = np.asarray(Image.fromarray((mm * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3 * self.S)), np.float32)
+            self.cache[clave] = mm[..., None] / 255.0
+        reg = fr[y:y + h, x:x + w]
+        reg += (arr - reg) * (self.cache[clave] * a)
+
+    def _titulo(self, fr, t, prim):
+        S = self.S
+        a = suave((t - 0.3) / 1.6) * (1.0 - suave((t - (prim - 2.0)) / 1.4))
+        self._vineta_central(fr, "i002", int(330 * S), int(470 * S), a)
+        self._texto_centrado(fr, "EL CUERVO", int(600 * S), int(104 * S), C_VIVO, a)
+        a2 = suave((t - 1.6) / 1.4) * (1.0 - suave((t - (prim - 2.0)) / 1.4))
+        self._texto_centrado(fr, "Edgar Allan Poe", int(760 * S), int(46 * S), C_VIVO, a2, FUENTE_IT)
+        self._texto_centrado(fr, "traducción de Juan Antonio Pérez Bonalde  ·  ilustraciones de Gustave Doré", int(840 * S), int(30 * S), C_TENUE, a2)
+
+    def _final(self, fr, t):
+        S = self.S
+        t0 = self.dur_voz - 0.2
+        a = suave((t - t0) / 1.6) * (1.0 - suave((t - (self.dur - 1.3)) / 1.2))
+        self._vineta_central(fr, "i026", int(380 * S), int(520 * S), a)
+        self._texto_centrado(fr, "FIN", int(680 * S), int(72 * S), C_VIVO, a)
+        a2 = suave((t - t0 - 1.0) / 1.2) * (1.0 - suave((t - (self.dur - 1.3)) / 1.2))
+        self._texto_centrado(fr, "«El cuervo» (1845), de Edgar Allan Poe  ·  traducción de Juan Antonio Pérez Bonalde (1887)", int(800 * S), int(28 * S), C_TENUE, a2)
+        self._texto_centrado(fr, "Ilustraciones de Gustave Doré (1884)  ·  obras de dominio público  ·  narración con voz sintética", int(850 * S), int(28 * S), C_TENUE, a2)
+
+    def _polvo(self, fr, t):
+        p, S = self.polvo, self.S
+        xs = ((p["x"] + p["vx"] * t + 0.01 * np.sin(p["f"] * t + p["ph"])) % 1.0) * self.W
+        ys = ((p["y"] + p["vy"] * t) % 1.0) * self.H
+        for x, y, r, a in zip(xs, ys, p["r"] * S * 1.6, p["a"]):
+            x0, x1 = int(max(x - 2 * r, 0)), int(min(x + 2 * r + 1, self.W))
+            y0, y1 = int(max(y - 2 * r, 0)), int(min(y + 2 * r + 1, self.H))
+            if x1 <= x0 or y1 <= y0:
+                continue
+            yy, xx = np.mgrid[y0:y1, x0:x1]
+            g = np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2 * r * r))[..., None] * a
+            fr[y0:y1, x0:x1] += (np.array([230, 215, 185], np.float32) - fr[y0:y1, x0:x1]) * g.astype(np.float32)
+
+
+# ---------- render por tramos ----------
+ESC = None
+
+
+def _init(libro, S, fps):
+    global ESC
+    ESC = Escena(libro, S, fps)
+
+
+def _tramo(args):
+    f0, f1, salida, crf, preset = args
+    W, H, fps = ESC.W, ESC.H, ESC.fps
+    cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps),
+           "-i", "-", "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-threads", "1", "-pix_fmt", "yuv420p", salida]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for f in range(f0, f1):
+        p.stdin.write(ESC.cuadro(f / fps).tobytes())
+    p.stdin.close(); p.wait()
+    return salida, p.returncode
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--libro", required=True)
+    ap.add_argument("--calidad", choices=list(CALIDADES), default="borrador")
+    ap.add_argument("--procesos", type=int, default=4)
+    ap.add_argument("--solo", help="tiempos en s separados por coma: guarda PNG en vez de video")
+    ap.add_argument("--png", default="muestras")
+    a = ap.parse_args()
+    S, fps, crf, preset = CALIDADES[a.calidad]
+    libro = Path(a.libro)
+    if a.solo:
+        _init(libro, S, fps)
+        out = libro / "render" / a.png; out.mkdir(parents=True, exist_ok=True)
+        for s in a.solo.split(","):
+            Image.fromarray(ESC.cuadro(float(s))).save(out / f"t{float(s):07.2f}.png")
+        print("muestras en", out); return
+    esc = Escena(libro, S, fps)
+    dest = libro / "render" / ("borrador" if a.calidad == "borrador" else "final")
+    partes_dir = dest / "partes"; partes_dir.mkdir(parents=True, exist_ok=True)
+    n = esc.nfr; k = max(1, a.procesos * 3)
+    cortes = [round(i * n / k) for i in range(k + 1)]
+    trabajos = [(cortes[i], cortes[i + 1], str(partes_dir / f"p{i:03d}.mp4"), crf, preset) for i in range(k)]
+    print(f"{a.calidad}: {esc.W}x{esc.H} @ {fps} fps, {n} cuadros, {esc.dur:.1f} s, {k} tramos", flush=True)
+    with Pool(a.procesos, initializer=_init, initargs=(libro, S, fps)) as pool:
+        for i, (sal, rc) in enumerate(pool.imap_unordered(_tramo, trabajos), 1):
+            print(f"tramo {i}/{k} {Path(sal).name} rc={rc}", flush=True)
+            if rc != 0:
+                sys.exit(f"falló {sal}")
+    lista = partes_dir / "lista.txt"
+    lista.write_text("".join(f"file '{Path(t[2]).name}'\n" for t in trabajos))
+    salida = dest / "video_sin_audio.mp4"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lista), "-c", "copy", str(salida)], check=True)
+    print("listo:", salida)
+
+
+if __name__ == "__main__":
+    main()

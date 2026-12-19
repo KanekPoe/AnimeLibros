@@ -25,3 +25,6 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Copias locales de lo publicable (el original vive en la T440s)
+salidas/
