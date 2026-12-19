@@ -1,0 +1,141 @@
+{
+ "_doc": "Abre la ventana; la cortina se agita con el viento.",
+ "lamina": "i012",
+ "escala": 2,
+ "semilla": 85,
+ "piezas": {
+  "cortina": {
+   "poligono": [
+    [
+     205,
+     95
+    ],
+    [
+     390,
+     95
+    ],
+    [
+     385,
+     310
+    ],
+    [
+     300,
+     300
+    ],
+    [
+     230,
+     250
+    ],
+    [
+     205,
+     180
+    ]
+   ],
+   "pivote": [
+    300,
+    95
+   ],
+   "hueco": true,
+   "mov": [
+    {
+     "tipo": "balanceo",
+     "grados": 1.2,
+     "periodo": 2.4
+    },
+    {
+     "tipo": "deriva",
+     "px": [
+      2,
+      1
+     ],
+     "periodo": 3
+    }
+   ]
+  },
+  "hombre": {
+   "poligono": [
+    [
+     180,
+     400
+    ],
+    [
+     240,
+     345
+    ],
+    [
+     300,
+     345
+    ],
+    [
+     400,
+     400
+    ],
+    [
+     390,
+     445
+    ],
+    [
+     250,
+     445
+    ]
+   ],
+   "pivote": [
+    290,
+    445
+   ],
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.005,
+     "periodo": 3.8
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     238,
+     315
+    ],
+    [
+     250,
+     305
+    ],
+    [
+     268,
+     308
+    ],
+    [
+     272,
+     325
+    ],
+    [
+     266,
+     343
+    ],
+    [
+     248,
+     346
+    ],
+    [
+     238,
+     332
+    ]
+   ],
+   "pivote": [
+    256,
+    348
+   ],
+   "padre": "hombre",
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 1.2,
+     "vel": 1.0
+    }
+   ]
+  }
+ }
+}

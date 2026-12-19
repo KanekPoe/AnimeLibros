@@ -1,0 +1,118 @@
+{
+ "_doc": "El cuervo sobre el busto de Palas: dice «¡Nunca más!».",
+ "lamina": "i014",
+ "escala": 2,
+ "semilla": 99,
+ "piezas": {
+  "cuervo": {
+   "poligono": [
+    [
+     240,
+     190
+    ],
+    [
+     262,
+     188
+    ],
+    [
+     272,
+     210
+    ],
+    [
+     278,
+     250
+    ],
+    [
+     282,
+     290
+    ],
+    [
+     240,
+     290
+    ],
+    [
+     236,
+     250
+    ]
+   ],
+   "pivote": [
+    258,
+    290
+   ],
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.006,
+     "periodo": 3.6
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     240,
+     175
+    ],
+    [
+     248,
+     157
+    ],
+    [
+     258,
+     155
+    ],
+    [
+     264,
+     165
+    ],
+    [
+     262,
+     185
+    ],
+    [
+     252,
+     192
+    ],
+    [
+     242,
+     188
+    ]
+   ],
+   "pivote": [
+    252,
+    192
+   ],
+   "padre": "cuervo",
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 2.0,
+     "vel": 0.9
+    },
+    {
+     "tipo": "mirar",
+     "evento": "refranes",
+     "grados": 10
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "brillo",
+   "zonas": [
+    [
+     120,
+     180,
+     410,
+     450
+    ]
+   ],
+   "fuerza": 0.1,
+   "claro": 140,
+   "halo_peso": 0.3
+  }
+ ]
+}

@@ -1,0 +1,210 @@
+{
+ "_doc": "«¡Profeta!», le dice al cuervo; la sombra se inclina sobre él.",
+ "lamina": "i020",
+ "escala": 2,
+ "semilla": 141,
+ "piezas": {
+  "sombra": {
+   "poligono": [
+    [
+     240,
+     215
+    ],
+    [
+     300,
+     205
+    ],
+    [
+     370,
+     230
+    ],
+    [
+     380,
+     290
+    ],
+    [
+     330,
+     300
+    ],
+    [
+     250,
+     290
+    ]
+   ],
+   "hueco": false,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      3,
+      2
+     ],
+     "periodo": 9
+    }
+   ]
+  },
+  "hombre": {
+   "poligono": [
+    [
+     180,
+     360
+    ],
+    [
+     250,
+     350
+    ],
+    [
+     320,
+     380
+    ],
+    [
+     325,
+     480
+    ],
+    [
+     300,
+     630
+    ],
+    [
+     180,
+     630
+    ],
+    [
+     175,
+     480
+    ]
+   ],
+   "pivote": [
+    250,
+    630
+   ],
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.005,
+     "periodo": 4.0
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     256,
+     318
+    ],
+    [
+     266,
+     305
+    ],
+    [
+     285,
+     304
+    ],
+    [
+     298,
+     318
+    ],
+    [
+     298,
+     338
+    ],
+    [
+     290,
+     350
+    ],
+    [
+     272,
+     354
+    ],
+    [
+     258,
+     344
+    ]
+   ],
+   "pivote": [
+    272,
+    357
+   ],
+   "padre": "hombre",
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 1.2,
+     "vel": 1.0
+    }
+   ]
+  },
+  "mandibula": {
+   "poligono": [
+    [
+     268,
+     334
+    ],
+    [
+     286,
+     333
+    ],
+    [
+     290,
+     341
+    ],
+    [
+     282,
+     347
+    ],
+    [
+     270,
+     346
+    ]
+   ],
+   "pivote": [
+    272,
+    335
+   ],
+   "padre": "cabeza",
+   "hueco": "boca",
+   "z": 3
+  }
+ },
+ "parpados": {
+  "narrador": {
+   "centro": [
+    278,
+    322
+   ],
+   "radios": [
+    4,
+    2.4
+   ],
+   "pieza": "cabeza"
+  }
+ },
+ "bocas": {
+  "narrador": {
+   "pieza": "mandibula",
+   "abre_px": 1.8,
+   "enunciados": [
+    61,
+    62
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "luna",
+   "zonas": [
+    [
+     20,
+     30,
+     300,
+     400
+    ]
+   ],
+   "fuerza": 0.08,
+   "claro": 150,
+   "halo_peso": 0.3
+  }
+ ]
+}

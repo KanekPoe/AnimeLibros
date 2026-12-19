@@ -1,0 +1,113 @@
+{
+ "_doc": "«…de esa sombra que en el suelo flota…» ¡Nunca más!",
+ "lamina": "i025",
+ "escala": 2,
+ "semilla": 176,
+ "piezas": {
+  "hombre": {
+   "poligono": [
+    [
+     100,
+     600
+    ],
+    [
+     200,
+     560
+    ],
+    [
+     280,
+     530
+    ],
+    [
+     380,
+     570
+    ],
+    [
+     380,
+     640
+    ],
+    [
+     250,
+     700
+    ],
+    [
+     100,
+     700
+    ]
+   ],
+   "pivote": [
+    240,
+    700
+   ],
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.005,
+     "periodo": 5.5
+    }
+   ]
+  },
+  "cuervo": {
+   "poligono": [
+    [
+     316,
+     40
+    ],
+    [
+     326,
+     35
+    ],
+    [
+     334,
+     44
+    ],
+    [
+     332,
+     62
+    ],
+    [
+     318,
+     64
+    ],
+    [
+     313,
+     52
+    ]
+   ],
+   "pivote": [
+    324,
+    66
+   ],
+   "hueco": true,
+   "z": 3,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 1.5,
+     "vel": 0.7
+    },
+    {
+     "tipo": "mirar",
+     "evento": "refranes",
+     "grados": 8
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "brillo",
+   "zonas": [
+    [
+     270,
+     40,
+     380,
+     115
+    ]
+   ],
+   "fuerza": 0.14,
+   "claro": 140,
+   "halo_peso": 0.3
+  }
+ ]
+}

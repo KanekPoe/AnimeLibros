@@ -1,0 +1,202 @@
+{
+ "_doc": "Ángeles alrededor; el cuervo sobre el busto con su halo.",
+ "lamina": "i019",
+ "escala": 2,
+ "semilla": 134,
+ "piezas": {
+  "angeles": {
+   "poligono": [
+    [
+     100,
+     130
+    ],
+    [
+     330,
+     130
+    ],
+    [
+     520,
+     250
+    ],
+    [
+     520,
+     450
+    ],
+    [
+     330,
+     470
+    ],
+    [
+     200,
+     370
+    ],
+    [
+     100,
+     320
+    ]
+   ],
+   "hueco": false,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      2,
+      2
+     ],
+     "periodo": 11
+    }
+   ]
+  },
+  "hombre": {
+   "poligono": [
+    [
+     130,
+     430
+    ],
+    [
+     180,
+     420
+    ],
+    [
+     230,
+     470
+    ],
+    [
+     280,
+     560
+    ],
+    [
+     280,
+     650
+    ],
+    [
+     140,
+     650
+    ],
+    [
+     120,
+     520
+    ]
+   ],
+   "pivote": [
+    200,
+    650
+   ],
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.004,
+     "periodo": 4.6
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     135,
+     395
+    ],
+    [
+     150,
+     384
+    ],
+    [
+     170,
+     386
+    ],
+    [
+     180,
+     402
+    ],
+    [
+     176,
+     425
+    ],
+    [
+     160,
+     434
+    ],
+    [
+     142,
+     426
+    ]
+   ],
+   "pivote": [
+    160,
+    436
+   ],
+   "padre": "hombre",
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 1.0,
+     "vel": 0.8
+    }
+   ]
+  },
+  "cuervo": {
+   "poligono": [
+    [
+     428,
+     85
+    ],
+    [
+     440,
+     80
+    ],
+    [
+     448,
+     90
+    ],
+    [
+     446,
+     110
+    ],
+    [
+     432,
+     112
+    ],
+    [
+     426,
+     100
+    ]
+   ],
+   "pivote": [
+    437,
+    112
+   ],
+   "hueco": true,
+   "z": 3,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 2,
+     "vel": 1.0
+    },
+    {
+     "tipo": "mirar",
+     "evento": "refranes",
+     "grados": 10
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "brillo",
+   "zonas": [
+    [
+     395,
+     55,
+     485,
+     155
+    ]
+   ],
+   "fuerza": 0.14,
+   "claro": 140,
+   "halo_peso": 0.3
+  }
+ ]
+}

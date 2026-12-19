@@ -1,0 +1,123 @@
+{
+ "_doc": "Entra el cuervo majestuoso; el narrador lo mira.",
+ "lamina": "i013",
+ "escala": 2,
+ "semilla": 92,
+ "piezas": {
+  "cuervo": {
+   "caja": [
+    235,
+    190,
+    405,
+    262
+   ],
+   "umbral": 100,
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      2.5,
+      1.8
+     ],
+     "periodo": 3.2
+    },
+    {
+     "tipo": "balanceo",
+     "grados": 1.6,
+     "periodo": 1.3
+    }
+   ]
+  },
+  "hombre": {
+   "poligono": [
+    [
+     240,
+     330
+    ],
+    [
+     300,
+     315
+    ],
+    [
+     345,
+     330
+    ],
+    [
+     350,
+     460
+    ],
+    [
+     330,
+     680
+    ],
+    [
+     240,
+     680
+    ],
+    [
+     235,
+     460
+    ]
+   ],
+   "pivote": [
+    290,
+    680
+   ],
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.004,
+     "periodo": 4.3
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     300,
+     322
+    ],
+    [
+     315,
+     312
+    ],
+    [
+     333,
+     316
+    ],
+    [
+     340,
+     335
+    ],
+    [
+     334,
+     356
+    ],
+    [
+     316,
+     362
+    ],
+    [
+     302,
+     350
+    ]
+   ],
+   "pivote": [
+    318,
+    365
+   ],
+   "padre": "hombre",
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 1.0,
+     "vel": 1.0
+    }
+   ]
+  }
+ }
+}

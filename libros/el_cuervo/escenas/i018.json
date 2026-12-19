@@ -1,0 +1,69 @@
+{
+ "_doc": "Ella reclinada en el terciopelo; el rayo de luz.",
+ "lamina": "i018",
+ "escala": 2,
+ "semilla": 127,
+ "piezas": {
+  "cabezas": {
+   "poligono": [
+    [
+     165,
+     345
+    ],
+    [
+     270,
+     340
+    ],
+    [
+     290,
+     420
+    ],
+    [
+     250,
+     470
+    ],
+    [
+     180,
+     470
+    ],
+    [
+     160,
+     410
+    ]
+   ],
+   "pivote": [
+    220,
+    470
+   ],
+   "hueco": false,
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.005,
+     "periodo": 5.0
+    },
+    {
+     "tipo": "cabeceo",
+     "grados": 0.5,
+     "vel": 0.6
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "luna",
+   "zonas": [
+    [
+     330,
+     300,
+     540,
+     600
+    ]
+   ],
+   "fuerza": 0.1,
+   "claro": 140,
+   "halo_peso": 0.3
+  }
+ ]
+}

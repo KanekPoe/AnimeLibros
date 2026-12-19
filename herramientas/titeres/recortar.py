@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Recorta una lámina en piezas de títere a partir de su escena JSON.
+"""Recorta una lámina en piezas de títere a partir de su escena JSON (ver LEEME.md).
 
-Trabaja a `escala` × la resolución de la lámina (Lanczos + enfoque suave, como
-animar.py, para no perder el rayado del grabado) y escribe en
-<libro>/titeres/<lamina>/:
-  base.png              lámina completa; los huecos de las piezas que se mueven mucho
-                        se rellenan (inpainting) para que no se vea doble al girar
-  pieza_<n>.png         cada pieza con canal alfa (borde suavizado)
-  parpado_<n>.png       párpado: piel tomada de justo encima del ojo + línea del párpado
-  polilla.png, brillo.png, halo.png
-  manifiesto.json       posiciones (px a escala), pivotes, jerarquía y envolvente de la voz
+Trabaja a `escala` × la resolución de la lámina (Lanczos + enfoque suave, para no perder
+el rayado del grabado) y escribe en <libro>/titeres/<lamina>/:
+  base.png          lámina completa; bajo las piezas con hueco=true el fondo se rellena
+                    (inpainting + grano del grabado) para que no se vea doble al girar
+  pieza_<n>.png     cada pieza con alfa (polígono, o caja + umbral de oscuridad)
+  parpado_<n>.png   piel tomada de justo encima del ojo + línea del párpado
+  luz_<i>.png       zonas que brillan (lámpara, vela, brasas, luna) y su halo
+  volador_<tipo>.png  polilla / ave / murciélago, dibujados como trazo de grabado
+  manifiesto.json   todo en px a escala + tramos de tiempo + eventos + envolventes de voz
 
 Uso:  python recortar.py --libro <libro> --escena libros/el_cuervo/escenas/i003.json
 """
@@ -20,11 +20,30 @@ import cv2
 import soundfile as sf
 from PIL import Image, ImageDraw, ImageFilter
 
+REFRAN = re.compile(r"[Nn]unca (?:más|jamás)")
+CRUCE = 0.75          # segundos extra a cada lado del tramo (fundido entre láminas en animar.py)
 
-def poli_mascara(size, pts, k, pluma):
+
+def poli_mascara(size, pts, k, pluma=0):
     m = Image.new("L", size, 0)
     ImageDraw.Draw(m).polygon([(x * k, y * k) for x, y in pts], fill=255)
     return m.filter(ImageFilter.GaussianBlur(pluma)) if pluma else m
+
+
+def umbral_mascara(arr, caja, k, umbral, pluma):
+    """Pieza oscura sobre fondo claro (p. ej. el cuervo): píxeles más oscuros que `umbral`
+    dentro de la caja, la mancha conexa más grande, cerrada y suavizada."""
+    x0, y0, x1, y1 = [int(v * k) for v in caja]
+    sub = arr[y0:y1, x0:x1]
+    m = (cv2.GaussianBlur(sub, (0, 0), 1.2 * k) < umbral).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3 * k, 3 * k), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    if n > 1:
+        m = (lab == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
+    m = cv2.dilate(m, np.ones((k + 1, k + 1), np.uint8)) * 255
+    full = np.zeros(arr.shape, np.uint8); full[y0:y1, x0:x1] = m
+    im = Image.fromarray(full)
+    return im.filter(ImageFilter.GaussianBlur(pluma)) if pluma else im
 
 
 def rgba(gris, alfa):
@@ -32,46 +51,75 @@ def rgba(gris, alfa):
     return Image.fromarray(np.dstack([g, g, g, np.asarray(alfa, np.uint8)]), "RGBA")
 
 
-def recorte(im, caja):
-    x0, y0, x1, y1 = [int(round(v)) for v in caja]
-    return im.crop((x0, y0, x1, y1)), (x0, y0, x1, y1)
+def caja_de(alfa, margen=3):
+    ys, xs = np.nonzero(np.asarray(alfa) > 8)
+    return [int(xs.min()) - margen, int(ys.min()) - margen, int(xs.max()) + margen + 1, int(ys.max()) + margen + 1]
 
 
-def caja_poli(pts, k, margen=3):
-    xs = [p[0] * k for p in pts]; ys = [p[1] * k for p in pts]
-    return (min(xs) - margen, min(ys) - margen, max(xs) + margen, max(ys) + margen)
+def tramos_de(g, lamina):
+    """Intervalos (s) en que la lámina está en pantalla, como los calcula animar.py, con margen de fundido."""
+    en = [e for e in g["enunciados"] if e["lineas"]]
+    c, prev = [], None
+    for e in en:
+        if e["lamina"] != prev:
+            c.append([e["ini"] - 0.35, e["lamina"]]); prev = e["lamina"]
+    for i, x in enumerate(c):
+        x.append(c[i + 1][0] if i + 1 < len(c) else en[-1]["fin"] + 1.2)
+    return [[round(max(0, a - CRUCE), 3), round(b + CRUCE, 3)] for a, n, b in c if n == lamina]
 
 
-def envolvente(libro, escena, fps):
-    """Apertura de boca 0..1 por cuadro durante los enunciados indicados (RMS suavizado de la voz)."""
-    g = json.loads((libro / "guion.json").read_text(encoding="utf-8"))
-    voz, sr = sf.read(libro / "audio/voz/narracion.wav")
-    t0, t1 = escena["tramo"]; n = int(round((t1 - t0) * fps))
-    habla = [e for e in g["enunciados"] if e["n"] in escena["movimientos"]["boca"]["enunciados"]]
-    out = np.zeros(n)
-    win = int(sr * 0.045)
-    for f in range(n):
-        t = t0 + f / fps
-        if not any(e["ini"] <= t <= e["fin"] for e in habla):
-            continue
-        i = int(t * sr); seg = voz[max(0, i - win // 2): i + win // 2]
-        out[f] = np.sqrt(np.mean(seg ** 2)) if len(seg) else 0
-    if out.max() > 0:
-        out = np.clip(out / np.percentile(out[out > 0], 90), 0, 1) ** 0.7
-    # suavizado ligero para que la boca no tiemble cuadro a cuadro
-    out = np.convolve(out, [0.25, 0.5, 0.25], mode="same")
-    return [round(float(v), 3) for v in out]
-
-
-def golpes(libro, escena):
-    """Mismos instantes que mezcla.py usa para los golpes en la puerta."""
-    g = json.loads((libro / "guion.json").read_text(encoding="utf-8"))
-    ts = []
+def eventos(g, tramos):
+    """Instantes (s, tiempo del video) de golpes en la puerta, refranes y enunciados, para reacciones."""
+    golpes, refranes = [], []
     for e in g["enunciados"]:
         if re.search(r"puerta oí llamar|a tocar\W*$|llamar de nuevo", e["voz"]):
-            ts += [e["fin"] + 0.08 + dt for dt in (0.0, 0.32, 0.62)]
-    t0, t1 = escena["tramo"]
-    return [round(t - t0, 3) for t in ts if t0 - 1 <= t <= t1]
+            golpes += [round(e["fin"] + 0.08 + dt, 3) for dt in (0.0, 0.32, 0.62)]
+        if e["lineas"] and (e["voz"].startswith("Dijo el cuervo") or REFRAN.search(" ".join(e["lineas"][-1:]))):
+            m = REFRAN.search(e["voz"])
+            # el refrán está al final del enunciado: aprox. el último segundo y medio
+            refranes.append([round(max(e["ini"], e["fin"] - 1.5), 3), e["fin"]])
+    dentro = lambda t: any(a <= t <= b for a, b in tramos)
+    return dict(golpes=[t for t in golpes if dentro(t)], refranes=[r for r in refranes if dentro(r[0])])
+
+
+def envolvente(voz, sr, g, enunciados, tramos, fps, solo_refran=False):
+    """Apertura de boca 0..1 por instante (s -> valor) durante los enunciados indicados."""
+    habla = []
+    for e in g["enunciados"]:
+        if e["n"] in enunciados or (solo_refran and e["lineas"] and REFRAN.search(e["voz"])):
+            a = max(e["ini"], e["fin"] - 1.5) if solo_refran else e["ini"]
+            habla.append((a, e["fin"]))
+    win = int(sr * 0.045)
+    puntos = {}
+    for a, b in tramos:
+        for f in range(int(a * fps), int(b * fps) + 1):
+            t = f / fps
+            if any(x <= t <= y for x, y in habla):
+                i = int(t * sr); seg = voz[max(0, i - win // 2): i + win // 2]
+                if len(seg):
+                    puntos[f] = float(np.sqrt(np.mean(seg ** 2)))
+    if puntos:
+        ref = np.percentile(list(puntos.values()), 90) or 1
+        puntos = {f: round(min(v / ref, 1.0) ** 0.7, 3) for f, v in puntos.items()}
+    return puntos
+
+
+def volador(tipo, t):
+    """Sprite de trazo oscuro con rayado, en vista desde arriba (alas abiertas)."""
+    im = Image.new("L", (t, t), 0); d = ImageDraw.Draw(im)
+    if tipo == "polilla":
+        d.ellipse([t * .05, t * .25, t * .5, t * .75], fill=255); d.ellipse([t * .5, t * .25, t * .95, t * .75], fill=255)
+        d.rectangle([t * .46, t * .2, t * .54, t * .85], fill=255)
+    elif tipo == "murcielago":
+        pts = [(.5, .35), (.62, .3), (.95, .2), (.85, .45), (.78, .4), (.7, .55), (.6, .5), (.5, .62),
+               (.4, .5), (.3, .55), (.22, .4), (.15, .45), (.05, .2), (.38, .3)]
+        d.polygon([(x * t, y * t) for x, y in pts], fill=255)
+    else:  # ave (como las de Doré: dos arcos)
+        d.polygon([(t * .5, t * .5), (t * .3, t * .35), (t * .02, t * .42), (t * .3, t * .43), (t * .5, t * .58),
+                   (t * .7, t * .43), (t * .98, t * .42), (t * .7, t * .35)], fill=255)
+    im = im.filter(ImageFilter.GaussianBlur(t * 0.025))
+    ray = np.zeros((t, t), np.float32) + 34; ray[:, ::3] = 14
+    return rgba(Image.fromarray(ray.astype(np.uint8)), im)
 
 
 def main():
@@ -81,103 +129,113 @@ def main():
     ap.add_argument("--fps", type=int, default=24)
     a = ap.parse_args()
     libro = Path(a.libro); esc = json.loads(Path(a.escena).read_text(encoding="utf-8"))
-    k = esc["escala"]; nombre = esc["lamina"]
+    k = esc.get("escala", 2); nombre = esc["lamina"]
     out = libro / "titeres" / nombre; out.mkdir(parents=True, exist_ok=True)
+    g = json.loads((libro / "guion.json").read_text(encoding="utf-8"))
+    tramos = esc.get("tramos") or tramos_de(g, nombre)
 
     src = Image.open(libro / "fuente/ilustraciones" / f"{nombre}.jpg").convert("L")
     W, H = src.width * k, src.height * k
     im = src.resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.2, percent=45, threshold=2))
     arr = np.asarray(im)
     pluma = 0.8 * k
-    man = dict(lamina=nombre, escala=k, ancho=W, alto=H, fps=a.fps, tramo=esc["tramo"], semilla=esc.get("semilla", 1),
-               movimientos=esc["movimientos"], piezas={}, parpados={})
+    man = dict(lamina=nombre, escala=k, ancho=W, alto=H, fps=a.fps, tramos=tramos, semilla=esc.get("semilla", 1),
+               piezas={}, parpados={}, bocas={}, luces=[], voladores=[], **eventos(g, tramos))
 
-    # textura "boca": el rayado más oscuro de la zona del pelo, para el interior de la boca
-    oscuro = np.clip(arr.astype(np.float32) * 0.45, 0, 255).astype(np.uint8)
+    alfas = {}
+    for n, p in esc.get("piezas", {}).items():
+        if "poligono" in p:
+            alfas[n] = poli_mascara((W, H), p["poligono"], k, pluma)
+        else:
+            alfas[n] = umbral_mascara(arr, p["caja"], k, p.get("umbral", 90), pluma)
 
-    # 1. huecos en la base (inpainting) para las piezas con hueco=true
+    # 1. huecos rellenados en la base
     base = arr.copy()
     hueco = np.zeros((H, W), np.uint8)
-    for n, p in esc["piezas"].items():
-        if p["hueco"] is True:
-            m = np.asarray(poli_mascara((W, H), p["poligono"], k, 0))
+    for n, p in esc.get("piezas", {}).items():
+        if p.get("hueco") is True:
+            m = (np.asarray(alfas[n]) > 20).astype(np.uint8) * 255
             hueco |= cv2.dilate(m, np.ones((3 * k, 3 * k), np.uint8))
     if hueco.any():
         base = cv2.inpaint(base, hueco, 6 * k, cv2.INPAINT_TELEA)
-        # el inpainting deja la zona lisa: se le devuelve grano del grabado tomado de alrededor
         tex = arr.astype(np.float32) - cv2.GaussianBlur(arr, (0, 0), 2.0 * k).astype(np.float32)
         tex = np.roll(tex, (9 * k, -11 * k), (0, 1))
         base = np.where(hueco > 0, np.clip(base + tex * 0.9, 0, 255), base).astype(np.uint8)
-    Image.fromarray(base).convert("RGB").save(out / "base.png")
+    Image.fromarray(base).save(out / "base.png")
 
-    # 2. piezas
-    for n, p in esc["piezas"].items():
-        alfa = poli_mascara((W, H), p["poligono"], k, pluma)
-        gris = Image.fromarray(arr)
-        if p["hueco"] == "boca":
-            pass
-        # la pieza padre de una mandíbula lleva la boca oscura bajo la mandíbula
-        hijos_boca = [q for q in esc["piezas"].values() if q.get("padre") == n and q["hueco"] == "boca"]
-        if hijos_boca:
-            g = np.asarray(gris).copy()
-            for q in hijos_boca:
-                mq = np.asarray(poli_mascara((W, H), q["poligono"], k, pluma)).astype(np.float32) / 255
-                g = (g * (1 - mq) + oscuro * mq).astype(np.uint8)
-            gris = Image.fromarray(g)
-        caja = caja_poli(p["poligono"], k)
-        g_c, c = recorte(gris, caja); a_c, _ = recorte(alfa, caja)
-        rgba(g_c, a_c).save(out / f"pieza_{n}.png")
-        man["piezas"][n] = dict(caja=c, pivote=[p["pivote"][0] * k, p["pivote"][1] * k], padre=p["padre"], z=p["z"])
+    # 2. piezas (una pieza que tiene una mandíbula hija lleva pintada la boca oscura debajo)
+    oscuro = np.clip(arr.astype(np.float32) * 0.45, 0, 255).astype(np.uint8)
+    for n, p in esc.get("piezas", {}).items():
+        gris = arr
+        hijas = [q for q, d in esc["piezas"].items() if d.get("padre") == n and d.get("hueco") == "boca"]
+        if hijas:
+            gris = arr.astype(np.float32)
+            for q in hijas:
+                mq = np.asarray(alfas[q], np.float32) / 255
+                gris = gris * (1 - mq) + oscuro * mq
+            gris = gris.astype(np.uint8)
+        c = caja_de(alfas[n])
+        sub_g = Image.fromarray(gris).crop(c); sub_a = alfas[n].crop(c)
+        rgba(sub_g, sub_a).save(out / f"pieza_{n}.png")
+        piv = p.get("pivote") or [(c[0] + c[2]) / 2 / k, (c[1] + c[3]) / 2 / k]
+        man["piezas"][n] = dict(caja=c, pivote=[piv[0] * k, piv[1] * k], padre=p.get("padre"), z=p.get("z", 1),
+                                mov=p.get("mov", []))
 
-    # 3. párpados: piel de justo encima del ojo, recortada en elipse, con la línea del párpado abajo
-    for n, pp in esc["parpados"].items():
+    # 3. párpados
+    for n, pp in esc.get("parpados", {}).items():
         cx, cy = pp["centro"][0] * k, pp["centro"][1] * k
         rx, ry = pp["radios"][0] * k, pp["radios"][1] * k
         x0, y0, x1, y1 = int(cx - rx - 2), int(cy - ry - 2), int(cx + rx + 2), int(cy + ry + 2)
         dy = int(2 * ry + 2)
-        piel = arr[y0 - dy:y1 - dy, x0:x1].astype(np.float32)
-        piel = np.clip(piel * 1.06 + 6, 0, 255)
+        piel = np.clip(arr[y0 - dy:y1 - dy, x0:x1].astype(np.float32) * 1.06 + 6, 0, 255)
         h, w = piel.shape
-        m = Image.new("L", (w, h), 0)
-        ImageDraw.Draw(m).ellipse([2, 2, w - 3, h - 3], fill=255)
+        m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).ellipse([2, 2, w - 3, h - 3], fill=255)
         m = m.filter(ImageFilter.GaussianBlur(0.7 * k))
         linea = Image.new("L", (w, h), 0)
         ImageDraw.Draw(linea).arc([2, -h // 2, w - 3, h - 2], 20, 160, fill=255, width=max(1, k))
-        li = np.asarray(linea, np.float32) / 255
-        piel = piel * (1 - li * 0.75)
+        piel = piel * (1 - np.asarray(linea, np.float32) / 255 * 0.75)
         rgba(Image.fromarray(piel.astype(np.uint8)), m).save(out / f"parpado_{n}.png")
-        man["parpados"][n] = dict(caja=[x0, y0, x1, y1], pieza=pp["pieza"])
+        man["parpados"][n] = dict(caja=[x0, y0, x1, y1], pieza=pp["pieza"], intervalo=pp.get("intervalo", [2.2, 5.0]))
 
-    # 4. lámpara: zonas que brillan + halo
-    L = esc["lampara"]
-    br = Image.new("L", (W, H), 0); d = ImageDraw.Draw(br)
-    for x0, y0, x1, y1 in L["zonas"]:
-        d.rectangle([x0 * k, y0 * k, x1 * k, y1 * k], fill=255)
-    br = br.filter(ImageFilter.GaussianBlur(4 * k))
-    # brilla más donde el grabado ya es claro (la luz sale de la pantalla y el tubo, no del contorno)
-    luz = np.asarray(br, np.float32) * np.clip((arr.astype(np.float32) - 120) / 100, 0, 1)
-    rgba(Image.new("L", (W, H), 255), Image.fromarray(luz.astype(np.uint8))).save(out / "brillo.png")
-    hx, hy, hr = L["halo"][0] * k, L["halo"][1] * k, L["halo"][2] * k
+    # 4. bocas: envolvente de la voz
+    if esc.get("bocas"):
+        voz, sr = sf.read(libro / "audio/voz/narracion.wav")
+        for n, b in esc["bocas"].items():
+            env = envolvente(voz, sr, g, b.get("enunciados", []), tramos, a.fps, solo_refran=b.get("refranes", False))
+            man["bocas"][n] = dict(pieza=b["pieza"], abre_px=b["abre_px"] * k, grados=b.get("grados", 3),
+                                   env={str(f): v for f, v in env.items()})
+
+    # 5. luces: zonas que brillan donde el grabado ya es claro + halo radial
     yy, xx = np.mgrid[0:H, 0:W]
-    halo = np.clip(1 - np.hypot(xx - hx, (yy - hy) * 1.15) / hr, 0, 1) ** 2 * 255
-    rgba(Image.new("L", (W, H), 255), Image.fromarray(halo.astype(np.uint8))).save(out / "halo.png")
-    man["lampara"] = dict(halo=[hx, hy, hr])
+    for i, L in enumerate(esc.get("luces", [])):
+        br = Image.new("L", (W, H), 0); d = ImageDraw.Draw(br)
+        for x0, y0, x1, y1 in L.get("zonas", []):
+            d.rectangle([x0 * k, y0 * k, x1 * k, y1 * k], fill=255)
+        br = br.filter(ImageFilter.GaussianBlur(4 * k))
+        claro = L.get("claro", 120)
+        luz = np.asarray(br, np.float32) * np.clip((arr.astype(np.float32) - claro) / 100, 0, 1)
+        if L.get("halo"):
+            hx, hy, hr = [v * k for v in L["halo"]]
+            luz = np.maximum(luz, np.clip(1 - np.hypot(xx - hx, (yy - hy) * 1.15) / hr, 0, 1) ** 2 * 255 * L.get("halo_peso", 0.3))
+        luz = Image.fromarray(luz.astype(np.uint8))
+        c = caja_de(luz, 2)
+        rgba(Image.new("L", (c[2] - c[0], c[3] - c[1]), 255), luz.crop(c)).save(out / f"luz_{i}.png")
+        man["luces"].append(dict(caja=c, tipo=L.get("tipo", "llama"), fuerza=L.get("fuerza", 0.2)))
 
-    # 5. polilla: dos alas con rayado, pequeña y oscura como un trazo del grabado
-    P = esc["polilla"]; t = int(P["tam"] * k * 4)
-    pol = Image.new("L", (t, t), 0); d = ImageDraw.Draw(pol)
-    d.ellipse([t * 0.05, t * 0.25, t * 0.5, t * 0.75], fill=255); d.ellipse([t * 0.5, t * 0.25, t * 0.95, t * 0.75], fill=255)
-    d.rectangle([t * 0.46, t * 0.2, t * 0.54, t * 0.85], fill=255)
-    pol = pol.filter(ImageFilter.GaussianBlur(t * 0.04))
-    ray = np.zeros((t, t), np.float32) + 40
-    ray[:, ::3] = 15
-    rgba(Image.fromarray(ray.astype(np.uint8)), pol).save(out / "polilla.png")
-    man["polilla"] = dict(centro=[P["centro"][0] * k, P["centro"][1] * k], radio=[P["radio"][0] * k, P["radio"][1] * k], tam=P["tam"] * k)
+    # 6. voladores
+    for v in esc.get("voladores", []):
+        t = int(v["tam"] * k * 4)
+        f = out / f"volador_{v['tipo']}.png"
+        volador(v["tipo"], t).save(f)
+        d = dict(v); d["tam"] = v["tam"] * k
+        for key in ("centro", "radio"):
+            if key in d: d[key] = [x * k for x in d[key]]
+        if "zona" in d: d["zona"] = [x * k for x in d["zona"]]
+        man["voladores"].append(d)
 
-    man["boca"] = envolvente(libro, esc, a.fps)
-    man["golpes"] = golpes(libro, esc)
     (out / "manifiesto.json").write_text(json.dumps(man, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"listo: {out}  ({len(man['piezas'])} piezas, {len(man['parpados'])} párpados, golpes en {man['golpes']})")
+    print(f"{nombre}: {len(man['piezas'])} piezas, {len(man['parpados'])} párpados, {len(man['luces'])} luces, "
+          f"{len(man['voladores'])} voladores; tramos {tramos}; golpes {len(man['golpes'])}, refranes {len(man['refranes'])}")
 
 
 if __name__ == "__main__":

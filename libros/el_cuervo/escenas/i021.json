@@ -1,0 +1,154 @@
+{
+ "_doc": "Alza la mano hacia el cuervo entre el humo.",
+ "lamina": "i021",
+ "escala": 2,
+ "semilla": 148,
+ "piezas": {
+  "brazo": {
+   "poligono": [
+    [
+     225,
+     300
+    ],
+    [
+     255,
+     260
+    ],
+    [
+     275,
+     215
+    ],
+    [
+     280,
+     200
+    ],
+    [
+     290,
+     205
+    ],
+    [
+     285,
+     240
+    ],
+    [
+     265,
+     290
+    ],
+    [
+     245,
+     320
+    ]
+   ],
+   "pivote": [
+    232,
+    305
+   ],
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "balanceo",
+     "grados": 1.5,
+     "periodo": 3.0
+    }
+   ]
+  },
+  "cuervo": {
+   "poligono": [
+    [
+     312,
+     45
+    ],
+    [
+     322,
+     40
+    ],
+    [
+     330,
+     48
+    ],
+    [
+     328,
+     62
+    ],
+    [
+     316,
+     64
+    ]
+   ],
+   "pivote": [
+    320,
+    64
+   ],
+   "hueco": true,
+   "z": 3,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 2,
+     "vel": 1.0
+    },
+    {
+     "tipo": "mirar",
+     "evento": "refranes",
+     "grados": 10
+    }
+   ]
+  },
+  "mujer": {
+   "poligono": [
+    [
+     410,
+     340
+    ],
+    [
+     470,
+     335
+    ],
+    [
+     500,
+     380
+    ],
+    [
+     520,
+     600
+    ],
+    [
+     400,
+     620
+    ],
+    [
+     380,
+     480
+    ]
+   ],
+   "hueco": false,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      2,
+      3
+     ],
+     "periodo": 8
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "brillo",
+   "zonas": [
+    [
+     265,
+     35,
+     375,
+     125
+    ]
+   ],
+   "fuerza": 0.14,
+   "claro": 140,
+   "halo_peso": 0.3
+  }
+ ]
+}

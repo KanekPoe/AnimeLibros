@@ -1,0 +1,89 @@
+{
+ "_doc": "El ángel en el pasaje; el cuervo vuela arriba a la derecha.",
+ "lamina": "i006",
+ "escala": 2,
+ "semilla": 43,
+ "piezas": {
+  "cuervo": {
+   "caja": [
+    365,
+    195,
+    535,
+    312
+   ],
+   "umbral": 100,
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      2.5,
+      1.8
+     ],
+     "periodo": 3.2
+    },
+    {
+     "tipo": "balanceo",
+     "grados": 1.6,
+     "periodo": 1.3
+    }
+   ]
+  },
+  "angel": {
+   "poligono": [
+    [
+     195,
+     340
+    ],
+    [
+     290,
+     335
+    ],
+    [
+     300,
+     450
+    ],
+    [
+     295,
+     640
+    ],
+    [
+     195,
+     640
+    ],
+    [
+     190,
+     450
+    ]
+   ],
+   "pivote": [
+    245,
+    640
+   ],
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.004,
+     "periodo": 5.0
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "luna",
+   "zonas": [
+    [
+     120,
+     55,
+     390,
+     280
+    ]
+   ],
+   "fuerza": 0.12,
+   "claro": 150,
+   "halo_peso": 0.3
+  }
+ ]
+}

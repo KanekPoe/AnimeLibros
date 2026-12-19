@@ -1,0 +1,103 @@
+{
+ "_doc": "Ángeles que cruzan el cielo sobre el mar.",
+ "lamina": "i007",
+ "escala": 2,
+ "semilla": 50,
+ "piezas": {
+  "angeles": {
+   "poligono": [
+    [
+     80,
+     330
+    ],
+    [
+     200,
+     270
+    ],
+    [
+     300,
+     260
+    ],
+    [
+     420,
+     280
+    ],
+    [
+     430,
+     420
+    ],
+    [
+     360,
+     500
+    ],
+    [
+     250,
+     560
+    ],
+    [
+     110,
+     540
+    ],
+    [
+     70,
+     430
+    ]
+   ],
+   "hueco": true,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      5,
+      4
+     ],
+     "periodo": 8
+    },
+    {
+     "tipo": "balanceo",
+     "grados": 1.0,
+     "periodo": 7
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "luna",
+   "zonas": [
+    [
+     320,
+     580,
+     450,
+     625
+    ]
+   ],
+   "halo": [
+    385,
+    600,
+    90
+   ],
+   "fuerza": 0.12,
+   "claro": 150,
+   "halo_peso": 0.3
+  }
+ ],
+ "voladores": [
+  {
+   "tipo": "ave",
+   "modo": "cruzar",
+   "zona": [
+    40,
+    60,
+    520,
+    250
+   ],
+   "tam": 4,
+   "cada": [
+    4,
+    8
+   ],
+   "vel": 60
+  }
+ ]
+}

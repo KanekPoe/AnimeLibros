@@ -1,0 +1,72 @@
+{
+ "_doc": "Las puertas y las colgaduras que crujen (estrofa III).",
+ "lamina": "i008",
+ "escala": 2,
+ "semilla": 57,
+ "piezas": {
+  "cortina": {
+   "poligono": [
+    [
+     240,
+     190
+    ],
+    [
+     262,
+     190
+    ],
+    [
+     275,
+     350
+    ],
+    [
+     285,
+     500
+    ],
+    [
+     290,
+     630
+    ],
+    [
+     245,
+     630
+    ],
+    [
+     238,
+     500
+    ],
+    [
+     232,
+     350
+    ]
+   ],
+   "pivote": [
+    250,
+    190
+   ],
+   "hueco": true,
+   "mov": [
+    {
+     "tipo": "balanceo",
+     "grados": 0.8,
+     "periodo": 3.5
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "brillo",
+   "zonas": [
+    [
+     150,
+     150,
+     350,
+     330
+    ]
+   ],
+   "fuerza": 0.1,
+   "claro": 150,
+   "halo_peso": 0.3
+  }
+ ]
+}

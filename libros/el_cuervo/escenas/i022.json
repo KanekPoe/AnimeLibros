@@ -1,0 +1,89 @@
+{
+ "_doc": "Leonora en el Edén.",
+ "lamina": "i022",
+ "escala": 2,
+ "semilla": 155,
+ "piezas": {
+  "leonora": {
+   "poligono": [
+    [
+     205,
+     330
+    ],
+    [
+     260,
+     320
+    ],
+    [
+     300,
+     360
+    ],
+    [
+     305,
+     560
+    ],
+    [
+     200,
+     560
+    ],
+    [
+     195,
+     400
+    ]
+   ],
+   "pivote": [
+    250,
+    560
+   ],
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.004,
+     "periodo": 5.2
+    },
+    {
+     "tipo": "deriva",
+     "px": [
+      1,
+      1
+     ],
+     "periodo": 9
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "luna",
+   "zonas": [
+    [
+     150,
+     40,
+     450,
+     300
+    ]
+   ],
+   "fuerza": 0.08,
+   "claro": 170,
+   "halo_peso": 0.3
+  }
+ ],
+ "voladores": [
+  {
+   "tipo": "ave",
+   "modo": "cruzar",
+   "zona": [
+    60,
+    60,
+    500,
+    250
+   ],
+   "tam": 4,
+   "cada": [
+    6,
+    11
+   ],
+   "vel": 60
+  }
+ ]
+}

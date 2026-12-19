@@ -1,0 +1,34 @@
+{
+ "_doc": "El hombre bajo las cortinas; el cuervo vuela con la cinta «Nevermore».",
+ "lamina": "i001",
+ "escala": 2,
+ "semilla": 8,
+ "piezas": {
+  "cuervo": {
+   "caja": [
+    320,
+    165,
+    505,
+    248
+   ],
+   "umbral": 150,
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      2.5,
+      1.8
+     ],
+     "periodo": 3.2
+    },
+    {
+     "tipo": "balanceo",
+     "grados": 1.6,
+     "periodo": 1.3
+    }
+   ]
+  }
+ }
+}

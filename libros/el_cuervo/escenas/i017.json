@@ -1,0 +1,165 @@
+{
+ "_doc": "En el sillón, frente al cuervo; la lámpara y la luz en el suelo.",
+ "lamina": "i017",
+ "escala": 2,
+ "semilla": 120,
+ "piezas": {
+  "hombre": {
+   "poligono": [
+    [
+     130,
+     370
+    ],
+    [
+     150,
+     360
+    ],
+    [
+     200,
+     370
+    ],
+    [
+     260,
+     400
+    ],
+    [
+     300,
+     480
+    ],
+    [
+     300,
+     600
+    ],
+    [
+     150,
+     600
+    ],
+    [
+     120,
+     480
+    ]
+   ],
+   "pivote": [
+    220,
+    600
+   ],
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.005,
+     "periodo": 4.4
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     150,
+     330
+    ],
+    [
+     163,
+     315
+    ],
+    [
+     182,
+     318
+    ],
+    [
+     192,
+     335
+    ],
+    [
+     188,
+     358
+    ],
+    [
+     172,
+     370
+    ],
+    [
+     156,
+     362
+    ]
+   ],
+   "pivote": [
+    172,
+    372
+   ],
+   "padre": "hombre",
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 1.0,
+     "vel": 0.8
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "llama",
+   "zonas": [
+    [
+     75,
+     295,
+     135,
+     350
+    ]
+   ],
+   "halo": [
+    105,
+    320,
+    80
+   ],
+   "fuerza": 0.18,
+   "claro": 120,
+   "halo_peso": 0.3
+  },
+  {
+   "tipo": "llama",
+   "zonas": [
+    [
+     110,
+     570,
+     430,
+     690
+    ]
+   ],
+   "fuerza": 0.07,
+   "claro": 150,
+   "halo_peso": 0.3
+  },
+  {
+   "tipo": "llama",
+   "zonas": [
+    [
+     400,
+     575,
+     425,
+     600
+    ]
+   ],
+   "fuerza": 0.2,
+   "claro": 120,
+   "halo_peso": 0.3
+  }
+ ],
+ "voladores": [
+  {
+   "tipo": "polilla",
+   "modo": "rondar",
+   "centro": [
+    105,
+    312
+   ],
+   "radio": [
+    25,
+    20
+   ],
+   "tam": 4
+  }
+ ]
+}

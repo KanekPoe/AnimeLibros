@@ -1,0 +1,139 @@
+{
+ "_doc": "El espectro sobre el mar nocturno; la luna y una ave.",
+ "lamina": "i024",
+ "escala": 2,
+ "semilla": 169,
+ "piezas": {
+  "espectro": {
+   "poligono": [
+    [
+     205,
+     330
+    ],
+    [
+     230,
+     280
+    ],
+    [
+     260,
+     275
+    ],
+    [
+     290,
+     320
+    ],
+    [
+     320,
+     420
+    ],
+    [
+     325,
+     500
+    ],
+    [
+     220,
+     500
+    ],
+    [
+     195,
+     440
+    ]
+   ],
+   "hueco": true,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      4,
+      5
+     ],
+     "periodo": 7
+    },
+    {
+     "tipo": "balanceo",
+     "grados": 1.0,
+     "periodo": 6
+    }
+   ]
+  },
+  "ave": {
+   "caja": [
+    306,
+    190,
+    332,
+    216
+   ],
+   "umbral": 110,
+   "hueco": true,
+   "z": 3,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      25,
+      8
+     ],
+     "periodo": 9
+    },
+    {
+     "tipo": "balanceo",
+     "grados": 3,
+     "periodo": 1.1
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "luna",
+   "zonas": [
+    [
+     300,
+     110,
+     400,
+     210
+    ]
+   ],
+   "halo": [
+    345,
+    160,
+    120
+   ],
+   "fuerza": 0.16,
+   "claro": 130,
+   "halo_peso": 0.3
+  },
+  {
+   "tipo": "llama",
+   "zonas": [
+    [
+     350,
+     345,
+     378,
+     365
+    ]
+   ],
+   "fuerza": 0.3,
+   "claro": 110,
+   "halo_peso": 0.3
+  }
+ ],
+ "voladores": [
+  {
+   "tipo": "ave",
+   "modo": "cruzar",
+   "zona": [
+    40,
+    60,
+    520,
+    300
+   ],
+   "tam": 4,
+   "cada": [
+    6,
+    12
+   ],
+   "vel": 60
+  }
+ ]
+}

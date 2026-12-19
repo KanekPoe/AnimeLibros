@@ -1,0 +1,79 @@
+{
+ "_doc": "El cementerio bajo la luna; el cuervo vuela bajo.",
+ "lamina": "i015",
+ "escala": 2,
+ "semilla": 106,
+ "piezas": {
+  "cuervo": {
+   "caja": [
+    328,
+    500,
+    395,
+    540
+   ],
+   "umbral": 105,
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      2.5,
+      1.8
+     ],
+     "periodo": 3.2
+    },
+    {
+     "tipo": "balanceo",
+     "grados": 1.6,
+     "periodo": 1.3
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "luna",
+   "zonas": [
+    [
+     175,
+     265,
+     255,
+     325
+    ],
+    [
+     195,
+     545,
+     255,
+     590
+    ]
+   ],
+   "halo": [
+    215,
+    295,
+    110
+   ],
+   "fuerza": 0.18,
+   "claro": 130,
+   "halo_peso": 0.3
+  }
+ ],
+ "voladores": [
+  {
+   "tipo": "murcielago",
+   "modo": "cruzar",
+   "zona": [
+    30,
+    60,
+    520,
+    250
+   ],
+   "tam": 5,
+   "cada": [
+    5,
+    9
+   ],
+   "vel": 90
+  }
+ ]
+}

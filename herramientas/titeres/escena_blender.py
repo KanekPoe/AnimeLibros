@@ -1,36 +1,37 @@
 """Arma y renderiza en Blender una escena de títeres a partir de manifiesto.json.
 
 Corre dentro de Blender, sin pantalla:
-  blender -b --factory-startup -P escena_blender.py -- <carpeta titeres/<lamina>> [--cuadros N] [--muestras S]
+  blender -b --factory-startup -P escena_blender.py -- <titeres/<lamina>> [--muestras S] [--solo-cuadros a,b]
 
-Cada pieza es un plano con su textura (emisión pura: el gris del grabado sale tal cual)
-colgado de un hueso de un esqueleto 2D; los huesos están en las articulaciones (cuello,
-cintura, mandíbula...). Los movimientos son funciones de Python reutilizables
-(respirar, cabeceo, sobresalto, parpadeo, boca, llama, polilla) que escriben
-keyframes cuadro por cuadro. Salida: render/f0000.png ... y render/meta.json.
+Cada pieza es un plano con su textura (emisión pura: el gris del grabado sale tal cual),
+colgado de un hueso de un esqueleto 2D con los huesos en las articulaciones. Los
+movimientos son funciones reutilizables que escriben keyframes cuadro por cuadro.
+
+Optimización: solo se renderiza el recuadro que contiene algo que se mueve (render
+border); animar.py lo pega sobre base.png. Los cuadros se numeran con el cuadro del
+video: render/f<NNNNN>.png, y render/meta.json describe tramos y recuadro.
 """
 import bpy, json, math, sys, time
 from pathlib import Path
-from mathutils import Matrix
 
 args = sys.argv[sys.argv.index("--") + 1:]
 D = Path(args[0]).resolve()
 opt = dict(zip(args[1::2], args[2::2])) if len(args) > 1 else {}
 M = json.loads((D / "manifiesto.json").read_text(encoding="utf-8"))
-PX = 0.01                      # 1 px (a escala) = 0.01 unidades
-W, H = M["ancho"], M["alto"]
+PX = 0.01
+W, H, K = M["ancho"], M["alto"], M["escala"]
 FPS = M["fps"]
-N = int(opt.get("--cuadros", round((M["tramo"][1] - M["tramo"][0]) * FPS)))
+TRAMOS = [(int(round(a * FPS)), int(round(b * FPS))) for a, b in M["tramos"]]
+if "--solo-cuadros" in opt:
+    a, b = map(int, opt["--solo-cuadros"].split(",")); TRAMOS = [(a, b)]
 
 
 def mundo(x, y, z=0.0):
-    """px de la imagen (origen arriba a la izquierda) -> coordenadas del mundo (y hacia arriba)."""
     return ((x - W / 2) * PX, (H / 2 - y) * PX, z)
 
 
-# ---------------- utilidades deterministas ----------------
 def ruido(t, semilla, octavas=3):
-    """Ruido suave 1D (suma de senos con fases fijas): movimiento orgánico sin loop visible."""
+    """Ruido suave 1D (suma de senos con fases fijas): orgánico y sin loop visible."""
     v, a, f = 0.0, 1.0, 1.0
     for o in range(octavas):
         ph = (semilla * 12.9898 + o * 78.233) % 6.283
@@ -40,11 +41,15 @@ def ruido(t, semilla, octavas=3):
 
 
 class Azar:
-    def __init__(self, s): self.s = s & 0xFFFFFFFF
+    def __init__(self, s): self.s = (s * 2654435761) & 0x7FFFFFFF or 1
     def __call__(self):
         self.s = (1103515245 * self.s + 12345) & 0x7FFFFFFF
         return self.s / 0x7FFFFFFF
     def entre(self, a, b): return a + (b - a) * self()
+
+
+def suave(u):
+    u = min(max(u, 0.0), 1.0); return u * u * (3 - 2 * u)
 
 
 # ---------------- escena ----------------
@@ -52,39 +57,35 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"
-sc.cycles.samples = int(opt.get("--muestras", 8))
+sc.cycles.samples = int(opt.get("--muestras", 6))
 sc.cycles.use_denoising = False
 sc.cycles.max_bounces = 0
+sc.cycles.use_adaptive_sampling = False
 sc.render.filter_size = 0.5
 sc.render.resolution_x, sc.render.resolution_y = W, H
 sc.render.fps = FPS
-sc.frame_start, sc.frame_end = 0, N - 1
 sc.view_settings.view_transform = "Standard"
 sc.view_settings.look = "None"
 sc.render.image_settings.file_format = "PNG"
 sc.render.image_settings.color_mode = "BW"
-sc.render.threads_mode = "AUTO"
+sc.render.image_settings.compression = 15
 sc.world = bpy.data.worlds.new("negro")
-
 cam = bpy.data.objects.new("camara", bpy.data.cameras.new("camara"))
 cam.data.type = "ORTHO"; cam.data.ortho_scale = max(W, H) * PX
 cam.location = (0, 0, 10); sc.collection.objects.link(cam); sc.camera = cam
 
 
-def material(nombre, img, fuerza=1.0, luz=False, fijo=False):
-    """Emisión pura con transparencia. luz=True suma (brillo de lámpara) en vez de tapar.
-    fijo=True muestrea píxel a píxel (planos que no giran: nitidez idéntica al grabado)."""
+def material(nombre, img, luz=False, fijo=False):
     m = bpy.data.materials.new(nombre); m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear()
     tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = img
     tex.interpolation = "Closest" if fijo else "Linear"; tex.extension = "CLIP"
-    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Strength"].default_value = fuerza
+    em = nt.nodes.new("ShaderNodeEmission")
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     if luz:
-        # luz aditiva: lo de atrás pasa entero y se le suma emisión proporcional al alfa
         mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
-        nt.links.new(tex.outputs["Alpha"], mul.inputs[0]); mul.inputs[1].default_value = 1.0
+        nt.links.new(tex.outputs["Alpha"], mul.inputs[0]); mul.inputs[1].default_value = 0.0
         nt.links.new(mul.outputs[0], em.inputs["Strength"])
         add = nt.nodes.new("ShaderNodeAddShader")
         nt.links.new(tr.outputs[0], add.inputs[0]); nt.links.new(em.outputs[0], add.inputs[1])
@@ -98,98 +99,119 @@ def material(nombre, img, fuerza=1.0, luz=False, fijo=False):
     return m, em.inputs["Strength"]
 
 
-def plano(nombre, archivo, caja, z, origen=None, fuerza=1.0, luz=False, fijo=False):
-    """Plano con la imagen en su caja (px). `origen` (px) es su punto de giro."""
+def plano(nombre, archivo, caja, z, origen=None, luz=False, fijo=False):
     img = bpy.data.images.load(str(D / archivo)); img.alpha_mode = "STRAIGHT"
     x0, y0, x1, y1 = caja
     ox, oy = origen if origen else ((x0 + x1) / 2, (y0 + y1) / 2)
     me = bpy.data.meshes.new(nombre)
-    vs = [mundo(x, y) for x, y in ((x0, y1), (x1, y1), (x1, y0), (x0, y0))]
     o = mundo(ox, oy)
+    vs = [mundo(x, y) for x, y in ((x0, y1), (x1, y1), (x1, y0), (x0, y0))]
     me.from_pydata([(v[0] - o[0], v[1] - o[1], 0) for v in vs], [], [(0, 1, 2, 3)])
-    uv = me.uv_layers.new(); 
+    uv = me.uv_layers.new()
     for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[i].uv = c
     ob = bpy.data.objects.new(nombre, me); ob.location = (o[0], o[1], z)
-    m, em = material(nombre, img, fuerza, luz, fijo); me.materials.append(m)
+    m, em = material(nombre, img, luz, fijo); me.materials.append(m)
     sc.collection.objects.link(ob)
     return ob, em
 
 
-# fondo (lámina con huecos rellenados)
 plano("base", "base.png", (0, 0, W, H), 0.0, fijo=True)
 
-# esqueleto: un hueso por pieza, en su pivote; jerarquía según el manifiesto
-arm_d = bpy.data.armatures.new("esqueleto"); arm = bpy.data.objects.new("esqueleto", arm_d)
-sc.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm
-bpy.ops.object.mode_set(mode="EDIT")
-for n, p in M["piezas"].items():
-    b = arm_d.edit_bones.new(n); x, y, _ = mundo(*p["pivote"])
-    b.head = (x, y, 0); b.tail = (x, y + 0.3, 0); b.roll = 0
-for n, p in M["piezas"].items():
-    if p["padre"]: arm_d.edit_bones[n].parent = arm_d.edit_bones[p["padre"]]
-bpy.ops.object.mode_set(mode="OBJECT")
+# esqueleto
+arm = None
+if M["piezas"]:
+    arm_d = bpy.data.armatures.new("esqueleto"); arm = bpy.data.objects.new("esqueleto", arm_d)
+    sc.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    for n, p in M["piezas"].items():
+        b = arm_d.edit_bones.new(n); x, y, _ = mundo(*p["pivote"])
+        b.head = (x, y, 0); b.tail = (x, y + 0.3, 0); b.roll = 0
+    for n, p in M["piezas"].items():
+        if p["padre"]: arm_d.edit_bones[n].parent = arm_d.edit_bones[p["padre"]]
+    bpy.ops.object.mode_set(mode="OBJECT")
 
-piezas = {}
-for n, p in M["piezas"].items():
-    ob, _ = plano(n, f"pieza_{n}.png", p["caja"], 0.01 * p["z"], origen=p["pivote"])
-    piezas[n] = ob
+piezas = {n: plano(n, f"pieza_{n}.png", p["caja"], 0.01 * p["z"], origen=p["pivote"])[0] for n, p in M["piezas"].items()}
 parpados = {}
 for n, p in M["parpados"].items():
     x0, y0, x1, y1 = p["caja"]
-    ob, _ = plano(f"parpado_{n}", f"parpado_{n}.png", p["caja"], 0.01 * (M["piezas"][p["pieza"]]["z"] + 0.5), origen=((x0 + x1) / 2, y0))
-    parpados[n] = (ob, p["pieza"])
-halo, em_halo = plano("halo", "halo.png", (0, 0, W, H), 0.08, luz=True, fijo=True)
-brillo, em_brillo = plano("brillo", "brillo.png", (0, 0, W, H), 0.09, luz=True, fijo=True)
-pol = M["polilla"]; t = pol["tam"] * 4
-polilla, _ = plano("polilla", "polilla.png", (0, 0, t, t), 0.1, origen=(t / 2, t / 2))
+    zp = M["piezas"][p["pieza"]]["z"] + 0.5 if p["pieza"] in M["piezas"] else 0.5
+    parpados[n] = plano(f"parpado_{n}", f"parpado_{n}.png", p["caja"], 0.01 * zp, origen=((x0 + x1) / 2, y0))[0]
+luces = [plano(f"luz_{i}", f"luz_{i}.png", L["caja"], 0.08 + 0.001 * i, luz=True, fijo=True)[1] for i, L in enumerate(M["luces"])]
+voladores = []
+for i, v in enumerate(M["voladores"]):
+    t = v["tam"] * 4
+    ob, _ = plano(f"volador_{i}", f"volador_{v['tipo']}.png", (0, 0, t, t), 0.1, origen=(t / 2, t / 2))
+    voladores.append(ob)
 
-# colgar cada plano de su hueso conservando su posición
 bpy.context.view_layer.update()
 def colgar(ob, hueso):
     mw = ob.matrix_world.copy()
     ob.parent = arm; ob.parent_type = "BONE"; ob.parent_bone = hueso
     bpy.context.view_layer.update(); ob.matrix_world = mw
 for n, ob in piezas.items(): colgar(ob, n)
-for n, (ob, pieza) in parpados.items(): colgar(ob, pieza)
+for n, ob in parpados.items():
+    if M["parpados"][n]["pieza"] in piezas: colgar(ob, M["parpados"][n]["pieza"])
 
 # ---------------- movimientos reutilizables ----------------
-pb = arm.pose.bones
-for b in pb: b.rotation_mode = "XYZ"
-MV = M["movimientos"]; rnd = Azar(M["semilla"])
-golpes = M["golpes"]
+rnd = Azar(M["semilla"])
+GOLPES = M["golpes"]; REFRANES = M["refranes"]
 
 
-def respirar(t, amp, periodo, fase):
-    """Escala vertical suave desde el pivote (cintura)."""
-    return 1.0 + amp * (0.5 - 0.5 * math.cos(2 * math.pi * t / periodo + fase))
-
-
-def sobresalto(t, cuando, grados):
-    """Respuesta a un golpe: sube rápido (0.25 s) y vuelve a hundirse lento (soñoliento)."""
+def reaccion(t, eventos, grados, sube=0.09, baja=2.6, resto=0.55):
+    """Respuesta a eventos: sube rápido y vuelve despacio a una fracción `resto`."""
     v = 0.0
-    if cuando:
-        dt = t - cuando[0]
-        if dt > 0:
-            sube = 1 - math.exp(-dt / 0.09)
-            baja = math.exp(-max(dt - 0.5, 0) / 2.6)
-            v = sube * (0.55 + 0.45 * baja)
-            for g in cuando[1:]:          # cada golpe siguiente da un respingo pequeño
-                d2 = t - g
-                if d2 > 0: v += 0.18 * math.exp(-d2 / 0.12) * (1 - math.exp(-d2 / 0.03))
+    for i, e in enumerate(eventos):
+        dt = t - e
+        if dt <= 0: continue
+        if i == 0 or eventos[i] - eventos[i - 1] > 1.5:
+            v = max(v, (1 - math.exp(-dt / sube)) * (resto + (1 - resto) * math.exp(-max(dt - 0.5, 0) / baja)))
+        else:
+            v += 0.18 * math.exp(-dt / 0.12) * (1 - math.exp(-dt / 0.03))
     return math.radians(grados) * v
 
 
-def parpadeos(intervalo, dura, extra=()):
-    """Instantes de parpadeo con azar (y parpadeos forzados, p. ej. tras un susto)."""
+def mirar(t, intervalos, grados):
+    """Gira hacia un lado durante cada intervalo (p. ej. el cuervo al decir «¡Nunca más!») y vuelve."""
+    v = 0.0
+    for a, b in intervalos:
+        v = max(v, suave((t - a + 0.25) / 0.35) * (1 - suave((t - b - 0.3) / 0.6)))
+    return math.radians(grados) * v
+
+
+def mov_pieza(n, mov, t, fase):
+    """Devuelve (rot_z rad, escala_y, dx px, dy px) sumando los movimientos de la pieza."""
+    rot, esc_y, dx, dy = 0.0, 1.0, 0.0, 0.0
+    for j, m in enumerate(mov):
+        tp = m["tipo"]; s = fase + j * 7.1
+        if tp == "respirar":
+            esc_y *= 1.0 + m.get("amp", 0.005) * (0.5 - 0.5 * math.cos(2 * math.pi * t / m.get("periodo", 4.5) + s))
+        elif tp == "cabeceo":
+            rot += math.radians(m.get("grados", 1.0)) * ruido(t * m.get("vel", 1.0), 5 + s)
+        elif tp == "balanceo":
+            rot += math.radians(m.get("grados", 1.0)) * math.sin(2 * math.pi * t / m.get("periodo", 5.0) + s) * (0.8 + 0.2 * ruido(t * 0.3, s))
+        elif tp == "aleteo":
+            rot += math.radians(m.get("grados", 10)) * math.sin(2 * math.pi * m.get("hz", 2.0) * t + s)
+        elif tp == "deriva":
+            px = m.get("px", [3, 1]); per = m.get("periodo", 12.0)
+            dx += px[0] * K * (math.sin(2 * math.pi * t / per + s) * 0.7 + 0.3 * ruido(t * 0.2, s))
+            dy += px[1] * K * (math.cos(2 * math.pi * t / per * 0.8 + s) * 0.7 + 0.3 * ruido(t * 0.2, s + 3))
+        elif tp == "reaccion":
+            ev = GOLPES if m.get("evento", "golpes") == "golpes" else [r[0] for r in REFRANES]
+            rot += reaccion(t, ev, m.get("grados", 4.0), baja=m.get("baja", 2.6), resto=m.get("resto", 0.55))
+        elif tp == "mirar":
+            rot += mirar(t, REFRANES if m.get("evento", "refranes") == "refranes" else [], m.get("grados", 8.0))
+    return rot, esc_y, dx, dy
+
+
+def tiempos_parpadeo(intervalo, extra, t_fin):
     ts, t = list(extra), rnd.entre(0.3, intervalo[1])
-    while t < N / FPS:
+    while t < t_fin:
         ts.append(t); t += rnd.entre(*intervalo)
-        if rnd() < 0.18: ts.append(t - 0.32)      # a veces, doble parpadeo
+        if rnd() < 0.18: ts.append(t - 0.32)
     return sorted(ts)
 
 
-def parpado(t, ts, dura):
-    """0 abierto .. 1 cerrado; cierra más rápido de lo que abre, como un párpado real."""
+def parpado(t, ts, dura=0.14):
     v = 0.0
     for s in ts:
         d = t - s
@@ -198,69 +220,125 @@ def parpado(t, ts, dura):
     return v
 
 
-def llama(t):
-    """Temblor de la llama: base lenta + parpadeos rápidos irregulares."""
-    return 0.5 + 0.22 * ruido(t * 1.3, 11) + 0.12 * ruido(t * 7.0, 23) + 0.06 * math.sin(t * 31.0)
+def intensidad(tipo, t, s):
+    if tipo == "llama":
+        return 0.5 + 0.22 * ruido(t * 1.3, 11 + s) + 0.12 * ruido(t * 7.0, 23 + s) + 0.06 * math.sin(t * 31.0 + s)
+    if tipo == "brasas":
+        return 0.55 + 0.3 * ruido(t * 0.45, 13 + s) + 0.12 * max(0, ruido(t * 3.1, 29 + s))
+    if tipo == "luna":
+        return 0.75 + 0.2 * ruido(t * 0.12, 17 + s)
+    return 0.5 + 0.3 * ruido(t * 0.3, s)        # "brillo": resplandor sobrenatural, lento
 
 
-t_parp = {n: parpadeos(MV["parpadeo"]["intervalo"], MV["parpadeo"]["dura"],
-                        extra=[golpes[0] + 0.12, golpes[0] + 0.5] if (n == "narrador" and golpes) else ())
-          for n in parpados}
-R, C = MV["respirar"], MV["cabeceo"]
-boca = M["boca"]; abre = MV["boca"]["abre_px"] * M["escala"] * PX
-fases = {n: rnd.entre(0, 6.28) for n in R}
-hx, hy, _ = M["lampara"]["halo"]
+def cruces(v, t0, t1, idx):
+    """Planifica cruces de un volador por su zona: (inicio, duración, sentido, altura, curva)."""
+    r = Azar(M["semilla"] * 31 + idx); cs = []
+    t = t0 + r.entre(0.5, v.get("cada", [6, 12])[0])
+    x0, y0, x1, y1 = v["zona"]
+    while t < t1:
+        dur = (x1 - x0) / (v.get("vel", 60) * K) * r.entre(0.8, 1.25)
+        cs.append((t, dur, 1 if r() < 0.5 else -1, r.entre(0.15, 0.85), r.entre(-0.15, 0.15)))
+        t += dur + r.entre(*v.get("cada", [6, 12]))
+    return cs
+
+
+t_total = max(b for a, b in TRAMOS) / FPS
+golpe_extra = [GOLPES[0] + 0.12, GOLPES[0] + 0.5] if GOLPES else []
+t_parp = {n: tiempos_parpadeo(p["intervalo"], golpe_extra, t_total) for n, p in M["parpados"].items()}
+fases = {n: rnd.entre(0, 6.28) for n in M["piezas"]}
+plan_cruces = [cruces(v, min(a for a, b in TRAMOS) / FPS, t_total, i) if v.get("modo") == "cruzar" else [] for i, v in enumerate(M["voladores"])]
+pb = arm.pose.bones if arm else {}
+for b in (arm.pose.bones if arm else []): b.rotation_mode = "XYZ"
+bocas = {p["pieza"]: p for p in M["bocas"].values()}
 
 t0 = time.time()
-for f in range(N):
-    t = f / FPS
-    for n, prm in R.items():
-        pb[n].scale = (1.0, respirar(t, prm["amp"], prm["periodo"], fases[n]), 1.0)
-        pb[n].keyframe_insert("scale", frame=f)
-    cab = pb[C["pieza"]]
-    rot = math.radians(C["amp_grados"]) * ruido(t * C["lento"] * 6, 5) + sobresalto(t, golpes, MV["sobresalto"]["grados"])
-    cab.rotation_euler = (0, 0, rot); cab.keyframe_insert("rotation_euler", frame=f)
-    mand = pb[MV["boca"]["pieza"]]
-    v = boca[f] if f < len(boca) else 0.0
-    mand.location = (0, -abre * v, 0); mand.rotation_euler = (0, 0, -math.radians(3) * v)
-    mand.keyframe_insert("location", frame=f); mand.keyframe_insert("rotation_euler", frame=f)
-    for n, (ob, _) in parpados.items():
-        c = parpado(t, t_parp[n], MV["parpadeo"]["dura"])
-        ob.scale = (1, max(c, 0.001), 1); ob.hide_render = c < 0.02
-        ob.keyframe_insert("scale", frame=f); ob.keyframe_insert("hide_render", frame=f)
-    l = llama(t)
-    em_brillo.default_value = 0.04 + 0.16 * l
-    em_halo.default_value = 0.015 + 0.05 * l
-    em_brillo.keyframe_insert("default_value", frame=f)
-    em_halo.keyframe_insert("default_value", frame=f)
-    # polilla: vuelo errático alrededor de la lámpara, aleteo rápido
-    cx, cy = pol["centro"]; rx, ry = pol["radio"]
-    px_ = cx + rx * ruido(t * 0.9, 31) * 1.3 + rx * 0.35 * math.sin(t * 5.1)
-    py_ = cy + ry * ruido(t * 0.8, 47) * 1.3 + ry * 0.3 * math.sin(t * 6.3 + 1)
-    x, y, _ = mundo(px_, py_)
-    polilla.location = (x, y, 0.1)
-    polilla.scale = (0.25 + 0.75 * abs(math.sin(t * 2 * math.pi * 9.7)), 1, 1)
-    polilla.rotation_euler = (0, 0, 0.5 * ruido(t * 2, 59))
-    for prop in ("location", "scale", "rotation_euler"): polilla.keyframe_insert(prop, frame=f)
+for fa, fb in TRAMOS:
+    for f in range(fa, fb + 1):
+        t = f / FPS
+        for n, p in M["piezas"].items():
+            rot, ey, dx, dy = mov_pieza(n, p["mov"], t, fases[n])
+            bo = bocas.get(n)
+            if bo:
+                v = bo["env"].get(str(f), 0.0)
+                dy -= bo["abre_px"] * v; rot -= math.radians(bo["grados"]) * v
+            b = pb[n]
+            b.rotation_euler = (0, 0, rot); b.scale = (1, ey, 1); b.location = (dx * PX, dy * PX, 0)
+            for prop in ("rotation_euler", "scale", "location"): b.keyframe_insert(prop, frame=f)
+        for n, ob in parpados.items():
+            c = parpado(t, t_parp[n])
+            ob.scale = (1, max(c, 0.001), 1); ob.hide_render = c < 0.02
+            ob.keyframe_insert("scale", frame=f); ob.keyframe_insert("hide_render", frame=f)
+        for i, (L, inp) in enumerate(zip(M["luces"], luces)):
+            inp.default_value = L["fuerza"] * intensidad(L["tipo"], t, i * 5)
+            inp.keyframe_insert("default_value", frame=f)
+        for i, (v, ob) in enumerate(zip(M["voladores"], voladores)):
+            fl = abs(math.sin(t * 2 * math.pi * v.get("aleteo_hz", 9.7) + i))
+            if v.get("modo") == "rondar":
+                cx, cy = v["centro"]; rx, ry = v["radio"]
+                x = cx + rx * ruido(t * 0.9, 31 + i) * 1.3 + rx * 0.35 * math.sin(t * 5.1 + i)
+                y = cy + ry * ruido(t * 0.8, 47 + i) * 1.3 + ry * 0.3 * math.sin(t * 6.3 + 1 + i)
+                vis = True
+            else:
+                x0, y0, x1, y1 = v["zona"]; x, y, vis = -9999, -9999, False
+                for (ts, dur, sen, alt, cur) in plan_cruces[i]:
+                    u = (t - ts) / dur
+                    if 0 <= u <= 1:
+                        uu = u if sen > 0 else 1 - u
+                        x = x0 + (x1 - x0) * uu
+                        y = y0 + (y1 - y0) * (alt + cur * math.sin(math.pi * u) + 0.03 * math.sin(t * 3.3))
+                        vis = True
+            wx, wy, _ = mundo(x, y)
+            ob.location = (wx, wy, 0.1); ob.hide_render = not vis
+            ob.scale = (0.25 + 0.75 * fl, 1 if v["tipo"] == "polilla" else 0.6 + 0.4 * fl, 1)
+            ob.rotation_euler = (0, 0, 0.5 * ruido(t * 2, 59 + i) if v["tipo"] == "polilla" else 0.08 * ruido(t, 61 + i))
+            for prop in ("location", "scale", "rotation_euler", "hide_render"): ob.keyframe_insert(prop, frame=f)
 
-# interpolación constante: cada cuadro es exactamente lo calculado
-for ob in list(bpy.data.objects) + list(bpy.data.materials):
-    ad = getattr(ob, "animation_data", None) or (ob.node_tree.animation_data if hasattr(ob, "node_tree") and ob.node_tree else None)
-    acts = []
-    if getattr(ob, "animation_data", None) and ob.animation_data.action: acts.append(ob.animation_data.action)
-    if hasattr(ob, "node_tree") and ob.node_tree and ob.node_tree.animation_data and ob.node_tree.animation_data.action:
-        acts.append(ob.node_tree.animation_data.action)
-    for act in acts:
-        for fc in getattr(act, "fcurves", []):
+for owner in list(bpy.data.objects) + [m.node_tree for m in bpy.data.materials if m.node_tree]:
+    ad = owner.animation_data
+    if ad and ad.action:
+        for fc in getattr(ad.action, "fcurves", []):
             for kp in fc.keyframe_points: kp.interpolation = "CONSTANT"
-print(f"animación armada en {time.time() - t0:.1f} s; render de {N} cuadros {W}x{H}", flush=True)
+        try:   # Blender 4.4+: acciones por capas
+            for layer in ad.action.layers:
+                for strip in layer.strips:
+                    for bag in strip.channelbags:
+                        for fc in bag.fcurves:
+                            for kp in fc.keyframe_points: kp.interpolation = "CONSTANT"
+        except AttributeError:
+            pass
+
+# ---------------- recuadro que se mueve ----------------
+cajas = []
+mg = 10 * K
+for p in M["piezas"].values():
+    x0, y0, x1, y1 = p["caja"]; cajas.append((x0 - mg, y0 - mg, x1 + mg, y1 + mg))
+for p in M["parpados"].values(): cajas.append(tuple(p["caja"]))
+for L in M["luces"]: cajas.append(tuple(L["caja"]))
+for v in M["voladores"]:
+    t4 = v["tam"] * 3
+    if v.get("modo") == "rondar":
+        cx, cy = v["centro"]; rx, ry = v["radio"]
+        cajas.append((cx - 2 * rx - t4, cy - 2 * ry - t4, cx + 2 * rx + t4, cy + 2 * ry + t4))
+    else:
+        x0, y0, x1, y1 = v["zona"]; cajas.append((x0 - t4, y0 - t4, x1 + t4, y1 + t4))
+bx0 = max(0, int(min(c[0] for c in cajas))); by0 = max(0, int(min(c[1] for c in cajas)))
+bx1 = min(W, int(max(c[2] for c in cajas))); by1 = min(H, int(max(c[3] for c in cajas)))
+sc.render.use_border = True; sc.render.use_crop_to_border = True
+sc.render.border_min_x, sc.render.border_max_x = bx0 / W, bx1 / W
+sc.render.border_min_y, sc.render.border_max_y = 1 - by1 / H, 1 - by0 / H
+print(f"animación armada en {time.time() - t0:.1f} s; recuadro {bx1 - bx0}x{by1 - by0} de {W}x{H}; "
+      f"{sum(b - a + 1 for a, b in TRAMOS)} cuadros", flush=True)
 
 out = D / "render"; out.mkdir(exist_ok=True)
-sc.render.filepath = str(out / "f")
 bpy.ops.wm.save_as_mainfile(filepath=str(D / "escena.blend"))
 t0 = time.time()
-bpy.ops.render.render(animation=True)
+for fa, fb in TRAMOS:
+    sc.frame_start, sc.frame_end = fa, fb
+    sc.render.filepath = str(out / "f#####")
+    bpy.ops.render.render(animation=True)
 dt = time.time() - t0
-(out / "meta.json").write_text(json.dumps(dict(t0=M["tramo"][0], fps=FPS, cuadros=N, ancho=W, alto=H,
-                                                 s_por_cuadro=round(dt / N, 2)), indent=1))
-print(f"RENDER {N} cuadros en {dt:.0f} s ({dt / N:.2f} s/cuadro) -> {out}", flush=True)
+n = sum(b - a + 1 for a, b in TRAMOS)
+# el recorte real lo da el primer cuadro (Blender redondea el recuadro a píxeles)
+meta = dict(fps=FPS, tramos=TRAMOS, recuadro=[bx0, by0, bx1, by1], ancho=W, alto=H, s_por_cuadro=round(dt / n, 2))
+(out / "meta.json").write_text(json.dumps(meta, indent=1))
+print(f"RENDER {n} cuadros en {dt:.0f} s ({dt / n:.2f} s/cuadro) -> {out}", flush=True)

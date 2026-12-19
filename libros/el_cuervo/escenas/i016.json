@@ -1,0 +1,80 @@
+{
+ "_doc": "Serafines y el incensario invisible.",
+ "lamina": "i016",
+ "escala": 2,
+ "semilla": 113,
+ "piezas": {
+  "espiritus": {
+   "poligono": [
+    [
+     30,
+     220
+    ],
+    [
+     330,
+     180
+    ],
+    [
+     380,
+     350
+    ],
+    [
+     330,
+     520
+    ],
+    [
+     420,
+     560
+    ],
+    [
+     520,
+     620
+    ],
+    [
+     520,
+     700
+    ],
+    [
+     200,
+     700
+    ],
+    [
+     30,
+     560
+    ]
+   ],
+   "hueco": false,
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      3,
+      3
+     ],
+     "periodo": 10
+    }
+   ]
+  }
+ },
+ "luces": [
+  {
+   "tipo": "llama",
+   "zonas": [
+    [
+     380,
+     140,
+     410,
+     200
+    ]
+   ],
+   "halo": [
+    395,
+    170,
+    90
+   ],
+   "fuerza": 0.18,
+   "claro": 130,
+   "halo_peso": 0.3
+  }
+ ]
+}

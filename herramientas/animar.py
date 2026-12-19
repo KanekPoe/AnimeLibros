@@ -136,17 +136,34 @@ class Escena:
         return self.cache[clave]
 
     def lamina_animada(self, nombre, alto, t):
+        """Lámina con títeres: base.png (huecos rellenados) + el recuadro animado del cuadro t."""
         m = self.animadas.get(nombre)
         if not m:
             return None
-        f = int((t - m["t0"]) * m["fps"])
-        if not 0 <= f < m["cuadros"]:
+        f = int(round(t * m["fps"]))
+        if not any(a <= f <= b for a, b in m["tramos"]):
             return None
         clave = (nombre, alto, f)
         if clave not in self.cache_anim:
             if len(self.cache_anim) > 6:
                 self.cache_anim.pop(next(iter(self.cache_anim)))
-            im = Image.open(self.libro / "titeres" / nombre / "render" / f"f{f:04d}.png").convert("L")
+            d = self.libro / "titeres" / nombre
+            kb = ("base", nombre)
+            if kb not in self.cache:
+                self.cache[kb] = np.asarray(Image.open(d / "base.png").convert("L"), np.float32)
+            g = self.cache[kb].copy()
+            rec = np.asarray(Image.open(d / "render" / f"f{f:05d}.png").convert("L"), np.float32)
+            x0, y0 = m["recuadro"][0], m["recuadro"][1]
+            h, w = rec.shape
+            km = ("pluma", nombre, h, w)
+            if km not in self.cache:   # borde suave del recuadro para que no se note la costura
+                yy, xx = np.mgrid[0:h, 0:w]
+                dist = np.minimum.reduce([xx, yy, w - 1 - xx, h - 1 - yy]).astype(np.float32)
+                self.cache[km] = np.clip(dist / 10.0, 0, 1)
+            pl = self.cache[km]
+            reg = g[y0:y0 + h, x0:x0 + w]
+            reg += (rec[:reg.shape[0], :reg.shape[1]] - reg) * pl[:reg.shape[0], :reg.shape[1]]
+            im = Image.fromarray(np.clip(g, 0, 255).astype(np.uint8))
             k = alto / im.height
             im = im.resize((int(im.width * k), alto), Image.LANCZOS)
             lo, hi = self._niveles(nombre)
