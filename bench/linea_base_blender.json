@@ -1,0 +1,209 @@
+{
+ "motor": "blender 4.5.16 Cycles CPU, 6 muestras, render border",
+ "maquina": "nube, 4 núcleos, Blender usa todos los hilos en una lámina a la vez",
+ "fecha": "2026-12-19",
+ "banco": {
+  "i013": {
+   "tipo": "simple (respiración, cabeceo, balanceo; sin luces ni voladores)",
+   "cuadros": 848,
+   "segundos_render": 251,
+   "ms_por_cuadro": 296,
+   "recuadro": "333x1001",
+   "fuente": "registro de todas.sh"
+  },
+  "i017": {
+   "tipo": "media (tres velas que tiemblan + polilla)",
+   "cuadros": 606,
+   "segundos_render": 415,
+   "ms_por_cuadro": 685,
+   "recuadro": "790x878",
+   "fuente": "registro de todas.sh"
+  },
+  "i011": {
+   "tipo": "pesada (murciélagos cruzando, recuadro 1012x782)",
+   "cuadros": 601,
+   "segundos_render": 343,
+   "ms_por_cuadro": 571,
+   "recuadro": "1012x782",
+   "fuente": "registro de todas.sh"
+  }
+ },
+ "mediana_ms_banco": 571,
+ "capitulo": {
+  "laminas": 24,
+  "cuadros": 11235,
+  "segundos_render": 7140,
+  "ms_por_cuadro": 636,
+  "nota": "solo la etapa de títeres (todas.sh); no incluye recortar.py ni animar.py"
+ },
+ "laminas": {
+  "i001": {
+   "cuadros": 600,
+   "segundos_render": 61,
+   "ms_por_cuadro": 102,
+   "recuadro": "372x187",
+   "fuente": "registro de todas.sh"
+  },
+  "i003": {
+   "cuadros": 593,
+   "segundos_render": 261,
+   "ms_por_cuadro": 440,
+   "recuadro": "682x540",
+   "fuente": "meta.json (s_por_cuadro × cuadros)"
+  },
+  "i004": {
+   "cuadros": 204,
+   "segundos_render": 154,
+   "ms_por_cuadro": 755,
+   "recuadro": "773x964",
+   "fuente": "registro de todas.sh"
+  },
+  "i005": {
+   "cuadros": 157,
+   "segundos_render": 154,
+   "ms_por_cuadro": 981,
+   "recuadro": "933x1172",
+   "fuente": "registro de todas.sh"
+  },
+  "i006": {
+   "cuadros": 122,
+   "segundos_render": 99,
+   "ms_por_cuadro": 811,
+   "recuadro": "707x1212",
+   "fuente": "registro de todas.sh"
+  },
+  "i007": {
+   "cuadros": 223,
+   "segundos_render": 206,
+   "ms_por_cuadro": 924,
+   "recuadro": "1008x1209",
+   "fuente": "registro de todas.sh"
+  },
+  "i008": {
+   "cuadros": 1098,
+   "segundos_render": 452,
+   "ms_por_cuadro": 412,
+   "recuadro": "433x1004",
+   "fuente": "registro de todas.sh"
+  },
+  "i009": {
+   "cuadros": 124,
+   "segundos_render": 77,
+   "ms_por_cuadro": 621,
+   "recuadro": "535x854",
+   "fuente": "registro de todas.sh"
+  },
+  "i010": {
+   "cuadros": 603,
+   "segundos_render": 441,
+   "ms_por_cuadro": 731,
+   "recuadro": "695x825",
+   "fuente": "registro de todas.sh"
+  },
+  "i011": {
+   "cuadros": 601,
+   "segundos_render": 343,
+   "ms_por_cuadro": 571,
+   "recuadro": "1012x782",
+   "fuente": "registro de todas.sh"
+  },
+  "i012": {
+   "cuadros": 129,
+   "segundos_render": 42,
+   "ms_por_cuadro": 326,
+   "recuadro": "492x753",
+   "fuente": "registro de todas.sh"
+  },
+  "i013": {
+   "cuadros": 848,
+   "segundos_render": 251,
+   "ms_por_cuadro": 296,
+   "recuadro": "333x1001",
+   "fuente": "registro de todas.sh"
+  },
+  "i014": {
+   "cuadros": 632,
+   "segundos_render": 324,
+   "ms_por_cuadro": 513,
+   "recuadro": "615x633",
+   "fuente": "registro de todas.sh"
+  },
+  "i015": {
+   "cuadros": 628,
+   "segundos_render": 593,
+   "ms_por_cuadro": 944,
+   "recuadro": "1036x1102",
+   "fuente": "registro de todas.sh"
+  },
+  "i016": {
+   "cuadros": 345,
+   "segundos_render": 391,
+   "ms_por_cuadro": 1133,
+   "recuadro": "1033x1191",
+   "fuente": "registro de todas.sh"
+  },
+  "i017": {
+   "cuadros": 606,
+   "segundos_render": 415,
+   "ms_por_cuadro": 685,
+   "recuadro": "790x878",
+   "fuente": "registro de todas.sh"
+  },
+  "i018": {
+   "cuadros": 592,
+   "segundos_render": 304,
+   "ms_por_cuadro": 514,
+   "recuadro": "804x632",
+   "fuente": "registro de todas.sh"
+  },
+  "i019": {
+   "cuadros": 621,
+   "segundos_render": 543,
+   "ms_por_cuadro": 874,
+   "recuadro": "893x1232",
+   "fuente": "registro de todas.sh"
+  },
+  "i020": {
+   "cuadros": 357,
+   "segundos_render": 346,
+   "ms_por_cuadro": 969,
+   "recuadro": "764x1244",
+   "fuente": "registro de todas.sh"
+  },
+  "i021": {
+   "cuadros": 289,
+   "segundos_render": 190,
+   "ms_por_cuadro": 657,
+   "recuadro": "642x1213",
+   "fuente": "registro de todas.sh"
+  },
+  "i022": {
+   "cuadros": 605,
+   "segundos_render": 571,
+   "ms_por_cuadro": 944,
+   "recuadro": "928x1083",
+   "fuente": "registro de todas.sh"
+  },
+  "i023": {
+   "cuadros": 207,
+   "segundos_render": 181,
+   "ms_por_cuadro": 874,
+   "recuadro": "704x1304",
+   "fuente": "registro de todas.sh"
+  },
+  "i024": {
+   "cuadros": 447,
+   "segundos_render": 338,
+   "ms_por_cuadro": 756,
+   "recuadro": "1008x931",
+   "fuente": "registro de todas.sh"
+  },
+  "i025": {
+   "cuadros": 604,
+   "segundos_render": 403,
+   "ms_por_cuadro": 667,
+   "recuadro": "613x1382",
+   "fuente": "registro de todas.sh"
+  }
+ }
+}
