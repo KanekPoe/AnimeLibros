@@ -10,6 +10,11 @@ Uso (T440s):
   $PY animar.py --libro .../el_cuervo --calidad borrador      # 960x540, 12 fps
   $PY animar.py --libro .../el_cuervo --calidad final         # 1920x1080, 24 fps
   $PY animar.py --libro ... --calidad final --solo 120,150 --png muestra   # cuadros sueltos (s)
+  $PY animar.py --libro ... --calidad final --tramo 23,28                  # solo ese tramo (s)
+
+Si existe <libro>/titeres/<lámina>/render/meta.json (escena de títeres hecha en Blender,
+ver herramientas/titeres/), en ese intervalo de tiempo la lámina estática se sustituye por
+los cuadros animados; el acabado (entintado, cámara, niebla, versos, polvo, grano) es el mismo.
 """
 import argparse, json, math, os, re, subprocess, sys
 from multiprocessing import Pool
@@ -52,6 +57,10 @@ class Escena:
         self._laminas()
         self._estrofas()
         self.cache = {}
+        self.animadas = {}       # lámina -> meta de su render de títeres
+        for m in (self.libro / "titeres").glob("*/render/meta.json"):
+            self.animadas[m.parent.parent.name] = json.loads(m.read_text())
+        self.cache_anim = {}
         rng = np.random.default_rng(7)
         self.fondo = self._fondo(rng)
         self.vineta = self._vineta()
@@ -115,7 +124,42 @@ class Escena:
             capas.append(r.astype(np.float32))
         return capas
 
-    def lamina(self, nombre, alto):
+    def _niveles(self, nombre):
+        """Niveles del autocontraste de la lámina estática: se aplican igual a sus cuadros animados."""
+        clave = ("niv", nombre)
+        if clave not in self.cache:
+            h = Image.open(self.libro / "fuente/ilustraciones" / f"{nombre}.jpg").convert("L").histogram()
+            tot = sum(h); corte = tot * 0.004
+            lo = next(i for i in range(256) if sum(h[:i + 1]) > corte)
+            hi = next(i for i in range(255, -1, -1) if sum(h[i:]) > corte)
+            self.cache[clave] = (lo, max(hi, lo + 1))
+        return self.cache[clave]
+
+    def lamina_animada(self, nombre, alto, t):
+        m = self.animadas.get(nombre)
+        if not m:
+            return None
+        f = int((t - m["t0"]) * m["fps"])
+        if not 0 <= f < m["cuadros"]:
+            return None
+        clave = (nombre, alto, f)
+        if clave not in self.cache_anim:
+            if len(self.cache_anim) > 6:
+                self.cache_anim.pop(next(iter(self.cache_anim)))
+            im = Image.open(self.libro / "titeres" / nombre / "render" / f"f{f:04d}.png").convert("L")
+            k = alto / im.height
+            im = im.resize((int(im.width * k), alto), Image.LANCZOS)
+            lo, hi = self._niveles(nombre)
+            a = np.clip((np.asarray(im, np.float32) - lo) / (hi - lo), 0, 1)[..., None]
+            rgb = OSCURO + (CLARO - OSCURO) * (a ** 1.05)
+            self.cache_anim[clave] = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
+        return self.cache_anim[clave]
+
+    def lamina(self, nombre, alto, t=None):
+        if t is not None:
+            anim = self.lamina_animada(nombre, alto, t)
+            if anim is not None:
+                return anim
         clave = (nombre, alto)
         if clave not in self.cache:
             im = Image.open(self.libro / "fuente/ilustraciones" / f"{nombre}.jpg").convert("L")
@@ -191,7 +235,7 @@ class Escena:
                 z_ref = max(z_ref, 0.035 * math.sin(math.pi * suave((t - r + 0.2) / 2.4)))
         u = suave((t - t0) / max(t1 - t0, 1e-3))
         z = 1.03 + 0.09 * u + z_ref
-        im = self.lamina(nombre, int(h * 1.3))
+        im = self.lamina(nombre, int(h * 1.3), t)
         sc = max(w / im.width, h / im.height)
         cw, ch = w / (sc * z), h / (sc * z)
         dirs = [(0.5, 0.35, 0.5, 0.6), (0.4, 0.5, 0.6, 0.45), (0.6, 0.6, 0.45, 0.4), (0.5, 0.65, 0.5, 0.4)]
@@ -341,6 +385,7 @@ def main():
     ap.add_argument("--procesos", type=int, default=4)
     ap.add_argument("--solo", help="tiempos en s separados por coma: guarda PNG en vez de video")
     ap.add_argument("--png", default="muestras")
+    ap.add_argument("--tramo", help="inicio,fin en s: renderiza solo ese tramo (pruebas)")
     a = ap.parse_args()
     S, fps, crf, preset = CALIDADES[a.calidad]
     libro = Path(a.libro)
@@ -354,7 +399,13 @@ def main():
     dest = libro / "render" / ("borrador" if a.calidad == "borrador" else "final")
     partes_dir = dest / "partes"; partes_dir.mkdir(parents=True, exist_ok=True)
     n = esc.nfr; k = max(1, a.procesos * 3)
-    cortes = [round(i * n / k) for i in range(k + 1)]
+    f_ini = 0
+    if a.tramo:
+        t_a, t_b = map(float, a.tramo.split(","))
+        f_ini, n = int(round(t_a * fps)), int(round((t_b - t_a) * fps))
+        k = max(1, min(k, n // 6))
+        partes_dir = dest / f"partes_{t_a:g}_{t_b:g}"; partes_dir.mkdir(parents=True, exist_ok=True)
+    cortes = [f_ini + round(i * n / k) for i in range(k + 1)]
     trabajos = [(cortes[i], cortes[i + 1], str(partes_dir / f"p{i:03d}.mp4"), crf, preset) for i in range(k)]
     print(f"{a.calidad}: {esc.W}x{esc.H} @ {fps} fps, {n} cuadros, {esc.dur:.1f} s, {k} tramos", flush=True)
     with Pool(a.procesos, initializer=_init, initargs=(libro, S, fps)) as pool:
@@ -364,7 +415,7 @@ def main():
                 sys.exit(f"falló {sal}")
     lista = partes_dir / "lista.txt"
     lista.write_text("".join(f"file '{Path(t[2]).name}'\n" for t in trabajos))
-    salida = dest / "video_sin_audio.mp4"
+    salida = dest / ("video_sin_audio.mp4" if not a.tramo else f"tramo_{t_a:g}_{t_b:g}_sin_audio.mp4")
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lista), "-c", "copy", str(salida)], check=True)
     print("listo:", salida)
 

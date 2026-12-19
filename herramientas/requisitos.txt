@@ -4,3 +4,4 @@ scipy
 soundfile
 pedalboard
 kokoro-onnx
+opencv-python-headless

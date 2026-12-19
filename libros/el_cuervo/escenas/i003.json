@@ -1,0 +1,30 @@
+{
+ "_doc": "Escena títere de la lámina i003 (el narrador dormita junto a la lámpara). Coordenadas en píxeles de la lámina original (556x800). Ver herramientas/titeres/LEEME.md.",
+ "lamina": "i003",
+ "escala": 2,
+ "tramo": [23.0, 28.0],
+ "semilla": 3,
+ "piezas": {
+  "torso": {"poligono": [[232,452],[262,428],[300,412],[340,404],[356,412],[360,440],[352,466],[330,488],[300,505],[268,520],[240,515],[228,490]],
+            "pivote": [270,540], "padre": null, "hueco": false, "z": 1},
+  "cabeza": {"poligono": [[347,418],[356,404],[372,398],[392,398],[406,404],[412,416],[410,430],[402,440],[392,444],[384,446],[376,452],[366,452],[356,446],[349,434]],
+             "pivote": [356,446], "padre": "torso", "hueco": true, "z": 2},
+  "mandibula": {"poligono": [[366,445],[376,443],[384,445],[386,452],[378,456],[368,455]],
+                "pivote": [370,446], "padre": "cabeza", "hueco": "boca", "z": 3},
+  "vision": {"poligono": [[398,430],[412,424],[428,426],[438,436],[440,456],[434,474],[422,486],[408,488],[398,478],[396,456]],
+             "pivote": [418,488], "padre": null, "hueco": false, "z": 1}
+ },
+ "parpados": {
+  "narrador": {"centro": [370,432], "radios": [5,3], "pieza": "cabeza"},
+  "vision":   {"centro": [412.5,457], "radios": [4,2.2], "pieza": "vision"}
+ },
+ "lampara": {"zonas": [[438,300,470,356],[404,356,508,402],[428,396,482,412]], "halo": [455,380,170]},
+ "polilla": {"centro": [455,330], "radio": [34,26], "tam": 5},
+ "movimientos": {
+  "respirar": {"torso": {"amp": 0.006, "periodo": 4.2}, "vision": {"amp": 0.004, "periodo": 5.3}},
+  "cabeceo": {"pieza": "cabeza", "amp_grados": 1.2, "lento": 0.18},
+  "sobresalto": {"pieza": "cabeza", "grados": 4.0, "cuando": "golpes"},
+  "parpadeo": {"intervalo": [2.2, 5.0], "dura": 0.14},
+  "boca": {"pieza": "mandibula", "abre_px": 2.2, "enunciados": [4]}
+ }
+}
