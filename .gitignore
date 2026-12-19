@@ -1,0 +1,27 @@
+# Secretos
+.env
+*.env
+
+# Material pesado: vive en la T440s (/mnt/contenido/animalibros), no en git
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.flac
+*.mp3
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.webp
+*.psd
+*.kra
+*.blend
+*.blend1
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
