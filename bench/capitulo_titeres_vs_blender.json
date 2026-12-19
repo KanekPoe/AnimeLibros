@@ -1,0 +1,35 @@
+{
+ "capitulo": "el_cuervo final 1920x1080 @ 24 fps, 7:24, 24 láminas, 11 235 cuadros de títeres",
+ "maquina": "nube, 4 núcleos",
+ "segundos_por_etapa": {
+  "blender": {
+   "voz": 2,
+   "mezcla": 15,
+   "titeres": 7141,
+   "animacion": 993,
+   "paquete": 108
+  },
+  "titeres": {
+   "voz": 2,
+   "mezcla": 18,
+   "titeres": 104,
+   "animacion": 985,
+   "paquete": 117
+  }
+ },
+ "total_s": {
+  "blender": 8259,
+  "titeres": 1226
+ },
+ "veces_mas_rapido": {
+  "etapa_titeres": 68.7,
+  "capitulo_completo": 6.7
+ },
+ "criterio_2x": true,
+ "master": {
+  "lufs": -14.02,
+  "pico_dbtp": -1.48,
+  "duracion_s": 444.1
+ },
+ "nota": "Blender: producción del 19-12 (títeres de todas.sh, 7 141 s; animación 993 s; paquete 108 s). Compositor: producir.sh con TITERES_FORZAR=1 (todo recalculado). La animación (acabado de animar.py) es ahora el 80 % del tiempo."
+}

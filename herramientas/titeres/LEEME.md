@@ -1,14 +1,14 @@
-# Títeres en Blender
+# Títeres
 
-Anima las láminas como títeres de papel sin perder el aspecto de grabado. Los personajes se recortan en piezas que cuelgan de huesos en sus articulaciones (cuello, cintura, mandíbula, hombro…). Blender **solo anima la lámina**; el acabado (entintado sepia, cámara lenta, niebla, versos, polvo, grano y viñeta) lo sigue poniendo `animar.py`.
+Anima las láminas como títeres de papel sin perder el aspecto de grabado. Los personajes se recortan en piezas que cuelgan de huesos en sus articulaciones (cuello, cintura, mandíbula, hombro…). El motor de títeres (el **compositor 2D**, con Blender de respaldo) **solo anima la lámina**; el acabado (entintado sepia, cámara lenta, niebla, versos, polvo, grano y viñeta) lo sigue poniendo `animar.py`.
 
 ```
-libros/<libro>/escenas/<lámina>.json   ← definición de la escena (en git)
+libros/<libro>/escenas/<lámina>.json   ← definición de la escena (en git), validada con un esquema
    │  recortar.py   (venv: PIL + OpenCV)
    ▼
 datos/.../titeres/<lámina>/            base.png (huecos rellenados), piezas PNG con alfa, párpados,
    │                                   luces, voladores, manifiesto.json (tramos, eventos, voz)
-   │  escena_blender.py   (Blender 4.5, sin pantalla, Cycles CPU, emisión pura)
+   │  python -m titeres  (compositor 2D: NumPy + OpenCV)    ·   respaldo: --motor blender
    ▼
 titeres/<lámina>/render/fNNNNN.png     solo el recuadro que se mueve, numerado con el cuadro del video
    │  animar.py   (pega el recuadro sobre base.png con borde suave, en los tramos de esa lámina)
@@ -16,9 +16,21 @@ titeres/<lámina>/render/fNNNNN.png     solo el recuadro que se mueve, numerado 
 video con el acabado de siempre
 ```
 
-- Todo el capítulo: `bash herramientas/producir.sh el_cuervo final` (si Blender está instalado, renderiza los títeres que falten; `TITERES=0` para no usarlos).
-- Solo los títeres: `bash herramientas/titeres/todas.sh el_cuervo [i003 i014 …]`. Salta las láminas que ya están renderizadas y son más nuevas que su JSON.
-- Prueba corta de 5 s: `bash herramientas/titeres/prueba.sh el_cuervo i003 final` (usa el campo `tramos` del JSON si existe).
+- Todo el capítulo: `bash herramientas/producir.sh el_cuervo final` (renderiza los títeres que falten; `--motor blender` para usar Blender; `TITERES=0` para no usarlos; `TITERES_FORZAR=1` para rehacerlos).
+- Solo los títeres de un libro, en paralelo (una lámina por proceso), con revisión: `cd herramientas && python -m titeres todas el_cuervo [i003 i014 …]`. Salta las láminas al día, guarda muestras, `revision/<libro>/hoja_contacto.png` y `revision/<libro>/reporte.json` (estado `ok`, `vacio` o `error` por lámina; una lámina que falla no frena las demás).
+- Un clip para revisar una escena: `cd herramientas && python -m titeres render ../libros/el_cuervo/escenas/i003.json -o i003.mp4` (`--region recuadro`, `--sin-audio`, `--motor blender`).
+- Pruebas: `.venv/bin/python -m pytest herramientas/titeres/pruebas`.
+
+### Módulos
+
+| Archivo | Qué hace |
+|---|---|
+| `escena.py` | Carga la escena y la valida con un esquema (JSON Schema + padres, piezas y ciclos) |
+| `capas.py` | Fondo fijo y piezas RGBA con pivote y capa; luz lineal, alfa premultiplicado, máscara erosionada 1 px |
+| `efectos.py` | Una función pura por efecto: respirar (malla suave), girar (cabeceo, balanceo, aleteo), deriva, reacción, mirar, parpadeo, boca, temblor de luz, voladores. Mismas fórmulas y semillas que `escena_blender.py` |
+| `render.py` | Compone el recuadro de cada cuadro (el fondo se pinta una vez) → PNG para animar.py o mp4 por tubería a ffmpeg |
+| `revision.py` | Capítulo en paralelo, muestras, hoja de contacto, láminas vacías, reporte |
+| `motor.py`, `__main__.py` | Línea de comandos y respaldo con Blender (`escena_blender.py`) |
 
 ## La escena JSON
 
@@ -37,7 +49,7 @@ Las coordenadas van en píxeles de la lámina original (p. ej. 556×800). Los ti
 
 | Tipo | Qué hace |
 |---|---|
-| `respirar` | Escala vertical lenta desde el pivote |
+| `respirar` | Sube y ensancha el pecho con una malla suave desde el pivote (`"malla": false` = escala vertical simple, como en Blender) |
 | `cabeceo` | Giro suave con ruido orgánico (no se nota el loop) |
 | `balanceo` | Vaivén (cortinas, hiedra, brazo que tiembla) |
 | `deriva` | Desplazamiento lento (fantasmas, ángeles, nubes) |
@@ -46,15 +58,19 @@ Las coordenadas van en píxeles de la lámina original (p. ej. 556×800). Los ti
 
 Todo usa una semilla fija: la misma escena da siempre el mismo resultado.
 
-## Medido (El cuervo completo, 24 láminas)
+## Medido (El cuervo completo, 24 láminas, nube de 4 núcleos)
 
-- **11 235 cuadros en ~2 h** de Blender (0.64 s/cuadro en promedio, entre 0.10 y 1.13 según el tamaño del recuadro).
-- Renderizar solo el recuadro que se mueve es **~8 veces más rápido** que la lámina entera (i003: 0.44 frente a 3.7 s/cuadro).
-- Fidelidad: la lámina renderizada difiere del grabado original en ~2 niveles de gris de 255.
+| | Blender (Cycles CPU) | Compositor 2D |
+|---|---|---|
+| Banco i013 / i017 / i011 (ms por cuadro) | 296 / 685 / 571 | 14 / 34 / 30 |
+| Mediana del banco | 571 ms | 30 ms (**19×**) |
+| Etapa de títeres del capítulo (11 235 cuadros) | ~2 h | ~85 s con 4 procesos |
+
+Ver `bench/linea_base_blender.json` y `bench/titeres_vs_blender.json`. Las dos salidas difieren en 2–3 niveles de gris de 255 (el ruido de muestreo de Cycles); dos renders con la misma escena dan archivos idénticos.
 
 ## Limitaciones y pendientes
 
 - **Resolución de las fuentes.** Las láminas de Gutenberg miden 550×800 px: una cara ocupa ~20 px, así que la boca y los párpados se mueven de forma muy sutil. Con escaneos de 2000 px o más, o imágenes de apoyo generadas, el mismo sistema daría mucho más detalle.
 - Los polígonos están trazados a mano mirando la lámina con cuadrícula; algunos son aproximados. Falta probar la segmentación automática.
 - En piezas con hueco que se desplazan varios píxeles, el relleno puede asomar como una franja lisa en el borde (se nota en los cuervos en vuelo sobre fondo claro).
-- Optimización pendiente: probar Workbench (~0.7 s/cuadro a 1080p sin recuadro; falta confirmar que respeta la transparencia) y dividir el recuadro cuando las zonas que se mueven están lejos entre sí.
+- La mitad del tiempo del compositor es escribir los PNG; si hiciera falta más velocidad, animar.py podría pedir cada cuadro al compositor en memoria.
