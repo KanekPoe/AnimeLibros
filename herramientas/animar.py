@@ -18,6 +18,8 @@ Uso (T440s):
 Si existe <libro>/titeres/<lámina>/render/meta.json (escena de títeres hecha en Blender,
 ver herramientas/titeres/), en ese intervalo de tiempo la lámina estática se sustituye por
 los cuadros animados; el acabado (entintado, cámara, niebla, versos, polvo, grano) es el mismo.
+Si la escena pide «profundidad» y hay planos en <libro>/profundidad/<lámina>/ (python -m
+profundidad), la cámara mueve cada plano a su ritmo (paralaje).
 """
 import argparse, json, math, os, re, subprocess, sys
 from multiprocessing import Pool
@@ -272,7 +274,8 @@ class Escena:
 
     def _encuadre_completo(self, nombre, t, t0, t1, idx):
         """Lámina a pantalla completa: recorte 16:9 que baja (o sube) despacio por la lámina,
-        centrado en lo que se mueve si la lámina tiene títeres."""
+        centrado en lo que se mueve si la lámina tiene títeres. Si la escena pide
+        «profundidad», cada plano lleva su propio recorte (paralaje)."""
         w, h = self.W, self.H
         z_ref = 0.0
         for r in self.refranes:
@@ -282,6 +285,16 @@ class Escena:
         z = 1.02 + 0.06 * u + z_ref
         alto = self._alto_fuente(nombre)
         im = self.lamina(nombre, alto, t)
+        caja = self._caja(nombre, im, u, idx, z)
+        pl = self._planos(nombre, im.size)
+        if pl is None:
+            return np.asarray(im.resize((w, h), Image.BICUBIC, box=caja), np.float32)
+        return self._paralaje(nombre, im, pl, u, idx, z, caja)
+
+    def _caja(self, nombre, im, u, idx, z, esc=1.0, amp=1.0):
+        """Caja de recorte en la lámina. esc agranda el zoom y amp el recorrido respecto del
+        paneo a mitad de camino (u = 0.5): así se separan los planos sin cambiar el encuadre medio."""
+        w, h = self.W, self.H
         bx0, by0, bx1, by1 = [v * im.width if i % 2 == 0 else v * im.height for i, v in enumerate(self._contenido(nombre))]
         bw, bh = bx1 - bx0, by1 - by0
         cw = bw / z; ch = cw * h / w
@@ -300,11 +313,67 @@ class Escena:
             mid = (fy0 + fy1) / 2; a, b = mid - 0.03 * im.height, mid + 0.03 * im.height
         if idx % 2:
             a, b = b, a
-        cy = a + (b - a) * u
-        cx = im.width / 2 + (fx - im.width / 2) * 0.6 + (0.5 - u) * 0.04 * im.width * (1 if idx % 4 < 2 else -1)
+        signo = 1 if idx % 4 < 2 else -1
+        def centro(uu):
+            cy = a + (b - a) * uu
+            cx = im.width / 2 + (fx - im.width / 2) * 0.6 + (0.5 - uu) * 0.04 * im.width * signo
+            return cx, cy
+        cx, cy = centro(u)
+        if amp != 1.0:
+            mx, my = centro(0.5)
+            cx, cy = mx + (cx - mx) * amp, my + (cy - my) * amp
+        cw, ch = cw / esc, ch / esc
         cx = min(max(cx, bx0 + cw / 2), bx1 - cw / 2); cy = min(max(cy, by0 + ch / 2), by1 - ch / 2)
-        caja = (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
-        return np.asarray(im.resize((w, h), Image.BICUBIC, box=caja), np.float32)
+        return (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
+
+    def _planos(self, nombre, tam):
+        """Planos de profundidad (de herramientas/profundidad) si la escena los pide y están hechos."""
+        clave = ("planos", nombre, tam)
+        if clave not in self.cache:
+            self.cache[clave] = None
+            esc = Path(__file__).resolve().parent.parent / "libros" / self.libro.name / "escenas" / f"{nombre}.json"
+            pide = json.loads(esc.read_text(encoding="utf-8")).get("profundidad") if esc.exists() else None
+            d = self.libro / "profundidad" / nombre
+            if pide and (d / "planos.json").exists():
+                info = json.loads((d / "planos.json").read_text())
+                n = pide.get("planos", 3)
+                if info["planos"] != n:
+                    print(f"[animar] {nombre}: la escena pide {n} planos y hay {info['planos']}; "
+                          f"correr python -m profundidad {self.libro.name}", file=sys.stderr)
+                else:
+                    W, H = tam
+                    mas = [np.asarray(Image.open(d / f"plano_{k}.png").convert("L").resize(tam, Image.BILINEAR),
+                                      np.float32)[..., None] / 255 for k in range(1, n)]
+                    g = np.asarray(Image.open(d / "relleno.png").convert("L").resize(tam, Image.LANCZOS), np.float32)
+                    lo, hi = self._niveles(nombre)
+                    a = np.clip((g - lo) / (hi - lo), 0, 1)[..., None]
+                    rel = OSCURO + (CLARO - OSCURO) * (a ** 1.05)
+                    tapa = np.clip(2.0 * sum(mas), 0, 1)
+                    self.cache[clave] = dict(n=n, fuerza=float(pide.get("fuerza", 0.5)), mas=mas, rel=rel, tapa=tapa)
+        return self.cache[clave]
+
+    def _paralaje(self, nombre, im, pl, u, idx, z, caja):
+        """Fondo (con lo cercano quitado y rellenado) y encima cada plano con su recorte:
+        los cercanos recorren y acercan más que los lejanos."""
+        import cv2
+        w, h = self.W, self.H
+        def a_pantalla(arr, c):
+            x0, y0, x1, y1 = c
+            sx, sy = w / (x1 - x0), h / (y1 - y0)
+            M = np.array([[sx, 0, -x0 * sx], [0, sy, -y0 * sy]], np.float32)
+            return cv2.warpAffine(arr, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        g = np.asarray(im, np.float32)
+        n, F = pl["n"], pl["fuerza"]
+        def caja_k(k):
+            p = k / (n - 1) - 0.5                  # -0.5 el fondo ... +0.5 lo más cercano
+            return self._caja(nombre, im, u, idx, z, esc=1 + F * p * 0.10 * (2 * u - 1), amp=1 + F * p * 1.2)
+        fondo = g + (pl["rel"] - g) * pl["tapa"]
+        out = a_pantalla(fondo, caja_k(0))
+        for k in range(1, n):
+            ck = caja_k(k)
+            A = a_pantalla(pl["mas"][k - 1][..., 0], ck)[..., None]
+            out += (a_pantalla(g, ck) - out) * A
+        return out
 
     def _contenido(self, nombre):
         """Caja del grabado dentro del escaneo (sin el margen blanco del papel), en fracciones."""

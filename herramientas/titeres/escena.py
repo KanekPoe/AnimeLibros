@@ -32,6 +32,10 @@ ESQUEMA = {
         "lamina": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
         "escala": {"type": "integer", "minimum": 1, "maximum": 4},
         "semilla": {"type": "integer"},
+        # opcional: paneo con paralaje en animar.py (planos de herramientas/profundidad)
+        "profundidad": {"type": "object", "additionalProperties": False, "patternProperties": {"^_": {}},
+                        "properties": {"planos": {"enum": [2, 3]},
+                                       "fuerza": {"type": "number", "minimum": 0, "maximum": 1}}},
         "tramos": {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}},
         "piezas": {
             "type": "object",

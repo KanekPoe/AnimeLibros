@@ -29,6 +29,8 @@ if [ -d "$ANIMALIBROS_REPO/libros/$libro/escenas" ] && [ "${TITERES:-1}" = 1 ]; 
   # una lámina que falla se avisa en revision/<libro>/reporte.json y no frena el resto
   ( cd "$H" && reloj "$PY" -m titeres todas "$libro" --motor "$motor" --procesos "${PROCESOS:-$(nproc)}" "${forzar[@]}" ) || \
     echo "  ⚠ hubo láminas con error: ver revision/$libro/reporte.json (se usan estáticas)"
+  # planos de profundidad solo para las escenas que piden «profundidad»; si falta el modelo, sin paralaje
+  ( cd "$H" && "$PY" -m profundidad "$libro" ) || echo "  ⚠ sin planos de profundidad (ver herramientas/profundidad/LEEME.md)"
 fi
 echo "== animación";  reloj "$PY" "$H/animar.py" --libro "$L" --calidad "$calidad" --procesos "${PROCESOS:-$(nproc)}"
 echo "== paquete";    reloj "$PY" "$H/empaquetar.py" --libro "$L" --calidad "$calidad"

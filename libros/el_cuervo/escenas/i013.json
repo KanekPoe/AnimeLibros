@@ -3,6 +3,11 @@
  "lamina": "i013",
  "escala": 2,
  "semilla": 92,
+ "profundidad": {
+  "_doc": "cortina y hombre al frente, ventana al fondo",
+  "planos": 3,
+  "fuerza": 0.6
+ },
  "piezas": {
   "cuervo": {
    "caja": [
