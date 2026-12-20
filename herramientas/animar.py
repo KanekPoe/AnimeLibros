@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Animación tipo "libro ilustrado animado" a partir de guion.json + láminas.
 
-Composición 16:9: la lámina a la izquierda (cámara lenta: zoom y paneo, parpadeo
-de vela, niebla), los versos a la derecha apareciendo al ritmo de la voz, polvo
-flotando, grano y viñeta. Todo en CPU (Pillow + numpy) y por tramos en paralelo.
+Composición 16:9 (diseño "completa", por defecto): la lámina cubre toda la pantalla
+(cámara lenta que recorre la lámina de arriba abajo, centrada en los títeres, parpadeo
+de vela, niebla) y el verso que se está diciendo aparece abajo, sobre una franja oscura
+degradada. Con --diseno ventana se usa el diseño anterior: la lámina en una ventana a la
+izquierda y la estrofa entera a la derecha. Polvo, grano y viñeta en los dos. Todo en CPU
+(Pillow + numpy) y por tramos en paralelo.
 
 Uso (T440s):
   PY=/mnt/contenido/anime_3412/venv/bin/python
@@ -45,8 +48,8 @@ def suave(u):
 
 
 class Escena:
-    def __init__(self, libro, S, fps):
-        self.libro = Path(libro); self.S = S; self.fps = fps
+    def __init__(self, libro, S, fps, diseno="completa"):
+        self.libro = Path(libro); self.S = S; self.fps = fps; self.diseno = diseno
         self.W, self.H = int(1920 * S), int(1080 * S)
         g = json.loads((self.libro / "guion.json").read_text(encoding="utf-8"))
         self.enun = [e for e in g["enunciados"] if e["lineas"]]
@@ -74,10 +77,19 @@ class Escena:
         self.polvo = dict(x=rng.uniform(0, 1, n), y=rng.uniform(0, 1, n), vx=rng.uniform(-0.004, 0.006, n),
                           vy=rng.uniform(-0.012, -0.002, n), r=rng.uniform(0.8, 2.4, n), a=rng.uniform(0.10, 0.35, n),
                           f=rng.uniform(0.1, 0.5, n), ph=rng.uniform(0, 6.28, n))
-        win_w, win_h = int(660 * S), int(950 * S)
-        self.win = (int(95 * S), (self.H - win_h) // 2, win_w, win_h)
-        self.mask_win = self._mascara(win_w, win_h, int(46 * S))
-        self.niebla = self._niebla(rng, int(win_w * 1.6), int(win_h * 1.6), 28 * S)
+        if diseno == "completa":
+            win_w, win_h = self.W, self.H
+            self.win = (0, 0, win_w, win_h)
+            self.mask_win = np.ones((1, 1, 1), np.float32)
+            self.niebla = self._niebla(rng, int(win_w * 1.3), int(win_h * 1.3), 28 * S)
+            # franja oscura degradada abajo, para leer los versos sobre la lámina
+            y = np.arange(self.H, dtype=np.float32) / self.H
+            self.banda = (1.0 - 0.78 * np.clip((y - 0.6) / 0.3, 0, 1) ** 1.3)[:, None, None].astype(np.float32)
+        else:
+            win_w, win_h = int(660 * S), int(950 * S)
+            self.win = (int(95 * S), (self.H - win_h) // 2, win_w, win_h)
+            self.mask_win = self._mascara(win_w, win_h, int(46 * S))
+            self.niebla = self._niebla(rng, int(win_w * 1.6), int(win_h * 1.6), 28 * S)
 
     # ---------- preparación ----------
     def _laminas(self):
@@ -165,7 +177,8 @@ class Escena:
             reg += (rec[:reg.shape[0], :reg.shape[1]] - reg) * pl[:reg.shape[0], :reg.shape[1]]
             im = Image.fromarray(np.clip(g, 0, 255).astype(np.uint8))
             k = alto / im.height
-            im = im.resize((int(im.width * k), alto), Image.LANCZOS)
+            if im.height != alto:
+                im = im.resize((int(im.width * k), alto), Image.LANCZOS)
             lo, hi = self._niveles(nombre)
             a = np.clip((np.asarray(im, np.float32) - lo) / (hi - lo), 0, 1)[..., None]
             rgb = OSCURO + (CLARO - OSCURO) * (a ** 1.05)
@@ -236,7 +249,10 @@ class Escena:
             a_sal = 1.0 - suave((t - (self.dur_voz - 1.0)) / 1.6)
             if a_ent * a_sal > 0.001:
                 self._ventana(fr, t, a_ent * a_sal)
-                self._versos(fr, t, a_ent * a_sal)
+                if self.diseno == "completa":
+                    self._subtitulos(fr, t, a_ent * a_sal)
+                else:
+                    self._versos(fr, t, a_ent * a_sal)
             if t > self.dur_voz - 1.0:
                 self._final(fr, t)
         self._polvo(fr, t)
@@ -244,7 +260,70 @@ class Escena:
         fr += self.grano[int(t * GRANO_HZ) % len(self.grano)]
         return np.clip(fr, 0, 255).astype(np.uint8)
 
+    def _alto_fuente(self, nombre):
+        """Alto de trabajo de la lámina: el de su recorte de títeres (2x) o el doble del jpg."""
+        m = self.animadas.get(nombre)
+        if m:
+            return m["alto"]
+        clave = ("alto", nombre)
+        if clave not in self.cache:
+            self.cache[clave] = 2 * Image.open(self.libro / "fuente/ilustraciones" / f"{nombre}.jpg").height
+        return self.cache[clave]
+
+    def _encuadre_completo(self, nombre, t, t0, t1, idx):
+        """Lámina a pantalla completa: recorte 16:9 que baja (o sube) despacio por la lámina,
+        centrado en lo que se mueve si la lámina tiene títeres."""
+        w, h = self.W, self.H
+        z_ref = 0.0
+        for r in self.refranes:
+            if r - 0.2 <= t <= r + 2.2:
+                z_ref = max(z_ref, 0.035 * math.sin(math.pi * suave((t - r + 0.2) / 2.4)))
+        u = suave((t - t0) / max(t1 - t0, 1e-3))
+        z = 1.02 + 0.06 * u + z_ref
+        alto = self._alto_fuente(nombre)
+        im = self.lamina(nombre, alto, t)
+        bx0, by0, bx1, by1 = [v * im.width if i % 2 == 0 else v * im.height for i, v in enumerate(self._contenido(nombre))]
+        bw, bh = bx1 - bx0, by1 - by0
+        cw = bw / z; ch = cw * h / w
+        if ch > bh:                             # lámina apaisada: se ajusta por alto
+            ch = bh / z; cw = ch * w / h
+        m = self.animadas.get(nombre)
+        if m:
+            k = im.height / m["alto"]
+            fy0, fy1 = m["recuadro"][1] * k, m["recuadro"][3] * k
+            fx = (m["recuadro"][0] + m["recuadro"][2]) / 2 * k
+        else:
+            fy0, fy1, fx = 0.12 * im.height, 0.88 * im.height, im.width / 2
+        if fy1 - fy0 > ch:
+            a, b = fy0 + ch / 2, fy1 - ch / 2
+        else:
+            mid = (fy0 + fy1) / 2; a, b = mid - 0.03 * im.height, mid + 0.03 * im.height
+        if idx % 2:
+            a, b = b, a
+        cy = a + (b - a) * u
+        cx = im.width / 2 + (fx - im.width / 2) * 0.6 + (0.5 - u) * 0.04 * im.width * (1 if idx % 4 < 2 else -1)
+        cx = min(max(cx, bx0 + cw / 2), bx1 - cw / 2); cy = min(max(cy, by0 + ch / 2), by1 - ch / 2)
+        caja = (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
+        return np.asarray(im.resize((w, h), Image.BICUBIC, box=caja), np.float32)
+
+    def _contenido(self, nombre):
+        """Caja del grabado dentro del escaneo (sin el margen blanco del papel), en fracciones."""
+        clave = ("contenido", nombre)
+        if clave not in self.cache:
+            g = np.asarray(Image.open(self.libro / "fuente/ilustraciones" / f"{nombre}.jpg").convert("L"), np.float32)
+            def rango(perfil):
+                idx = np.nonzero(perfil < 200)[0]
+                if len(idx) == 0:
+                    return 0.0, 1.0
+                n = len(perfil); m = 0.025 * n
+                return (idx[0] + m) / n, (idx[-1] + 1 - m) / n
+            x0, x1 = rango(g.mean(axis=0)); y0, y1 = rango(g.mean(axis=1))
+            self.cache[clave] = (x0, y0, x1, y1)
+        return self.cache[clave]
+
     def _render_lamina(self, nombre, t, t0, t1, idx):
+        if self.diseno == "completa":
+            return self._encuadre_completo(nombre, t, t0, t1, idx)
         x, y, w, h = self.win
         z_ref = 0.0
         for r in self.refranes:
@@ -284,6 +363,8 @@ class Escena:
         nb = 0.6 * n1[oy:oy + h, ox:ox + w] + 0.4 * n2[oy2:oy2 + h, ox2:ox2 + w]
         nb = np.clip((nb - 0.45) * 2.2, 0, 1)[..., None] * 0.16
         capa = capa + (np.array([150, 140, 125], np.float32) - capa) * nb
+        if self.diseno == "completa":
+            capa *= self.banda
         m = self.mask_win * alfa
         reg = fr[y:y + h, x:x + w]
         reg += (capa - reg) * m
@@ -310,6 +391,60 @@ class Escena:
                 c_r = C_TENUE * 0.6 + (C_ROJO - C_TENUE * 0.6) * (0.55 + 0.45 * vivo)
                 color = col * (1 - r) + c_r * r
                 reg = fr[y:y + h, x:x + w]
+                reg += (color - reg) * (m * a)
+
+    def bloque_enunciado(self, n):
+        """Versos de un enunciado, centrados abajo (diseño a pantalla completa)."""
+        clave = ("sub", n)
+        if clave in self.cache:
+            return self.cache[clave]
+        S = self.S
+        e = next(x for x in self.enun if x["n"] == n)
+        ancho = int(1640 * S)
+        tam = int(46 * S)
+        while True:
+            f = ImageFont.truetype(FUENTE, tam)
+            if max(f.getlength(l) for l in e["lineas"]) <= ancho or tam <= 22 * S:
+                break
+            tam -= 1
+        paso = int(tam * 1.38)
+        y = self.H - int(64 * S) - paso * len(e["lineas"])
+        items = []
+        for l in e["lineas"]:
+            w = int(f.getlength(l)) + 8; h = paso
+            m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).text((4, int(tam * 0.16)), l, font=f, fill=255)
+            rojo = Image.new("L", (w, h), 0)
+            mm = REFRAN.search(l)
+            if mm:
+                xa = f.getlength(l[:mm.start()])
+                ImageDraw.Draw(rojo).text((4 + xa, int(tam * 0.16)), l[mm.start():mm.end()], font=f, fill=255)
+            mm_ = np.asarray(m, np.float32)[..., None] / 255.0
+            sombra = np.asarray(m.filter(ImageFilter.GaussianBlur(3 * S)), np.float32)[..., None] / 255.0
+            items.append(dict(x=(self.W - w) // 2, y=y, m=mm_, s=np.clip(sombra * 1.6, 0, 1),
+                              r=np.asarray(rojo, np.float32)[..., None] / 255.0))
+            y += paso
+        self.cache[clave] = items
+        return items
+
+    def _subtitulos(self, fr, t, alfa):
+        """El enunciado que se dice (y el anterior, mientras se desvanece), abajo y centrado."""
+        for i, e in enumerate(self.enun):
+            sig = self.enun[i + 1]["ini"] if i + 1 < len(self.enun) else self.dur_voz - 0.6
+            ini = e["ini"] - 0.2
+            fin = min(sig - 0.15, e["fin"] + 3.0) if i + 1 < len(self.enun) else sig
+            if not (ini - 0.1 <= t <= fin + 0.5):
+                continue
+            a = suave((t - ini) / 0.35) * (1.0 - suave((t - fin) / 0.4)) * alfa
+            if a <= 0.002:
+                continue
+            for it in self.bloque_enunciado(e["n"]):
+                h, w = it["m"].shape[:2]
+                x, y = it["x"], it["y"]
+                h = min(h, fr.shape[0] - y); w = min(w, fr.shape[1] - x)
+                m, r, sh = it["m"][:h, :w], it["r"][:h, :w], it["s"][:h, :w]
+                reg = fr[y:y + h, x:x + w]
+                reg *= 1.0 - sh * (0.55 * a)
+                color = C_VIVO * (1 - r) + C_ROJO * r
                 reg += (color - reg) * (m * a)
 
     def _texto_centrado(self, fr, txt, y, tam, color, a, fuente=FUENTE):
@@ -378,9 +513,9 @@ class Escena:
 ESC = None
 
 
-def _init(libro, S, fps):
+def _init(libro, S, fps, diseno="completa"):
     global ESC
-    ESC = Escena(libro, S, fps)
+    ESC = Escena(libro, S, fps, diseno)
 
 
 def _tramo(args):
@@ -403,16 +538,18 @@ def main():
     ap.add_argument("--solo", help="tiempos en s separados por coma: guarda PNG en vez de video")
     ap.add_argument("--png", default="muestras")
     ap.add_argument("--tramo", help="inicio,fin en s: renderiza solo ese tramo (pruebas)")
+    ap.add_argument("--diseno", choices=["completa", "ventana"], default="completa",
+                    help="completa: lámina a pantalla completa y versos abajo; ventana: diseño anterior")
     a = ap.parse_args()
     S, fps, crf, preset = CALIDADES[a.calidad]
     libro = Path(a.libro)
     if a.solo:
-        _init(libro, S, fps)
+        _init(libro, S, fps, a.diseno)
         out = libro / "render" / a.png; out.mkdir(parents=True, exist_ok=True)
         for s in a.solo.split(","):
             Image.fromarray(ESC.cuadro(float(s))).save(out / f"t{float(s):07.2f}.png")
         print("muestras en", out); return
-    esc = Escena(libro, S, fps)
+    esc = Escena(libro, S, fps, a.diseno)
     dest = libro / "render" / ("borrador" if a.calidad == "borrador" else "final")
     partes_dir = dest / "partes"; partes_dir.mkdir(parents=True, exist_ok=True)
     n = esc.nfr; k = max(1, a.procesos * 3)
@@ -425,7 +562,7 @@ def main():
     cortes = [f_ini + round(i * n / k) for i in range(k + 1)]
     trabajos = [(cortes[i], cortes[i + 1], str(partes_dir / f"p{i:03d}.mp4"), crf, preset) for i in range(k)]
     print(f"{a.calidad}: {esc.W}x{esc.H} @ {fps} fps, {n} cuadros, {esc.dur:.1f} s, {k} tramos", flush=True)
-    with Pool(a.procesos, initializer=_init, initargs=(libro, S, fps)) as pool:
+    with Pool(a.procesos, initializer=_init, initargs=(libro, S, fps, a.diseno)) as pool:
         for i, (sal, rc) in enumerate(pool.imap_unordered(_tramo, trabajos), 1):
             print(f"tramo {i}/{k} {Path(sal).name} rc={rc}", flush=True)
             if rc != 0:
