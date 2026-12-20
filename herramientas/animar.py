@@ -50,8 +50,8 @@ def suave(u):
 
 
 class Escena:
-    def __init__(self, libro, S, fps, diseno="completa"):
-        self.libro = Path(libro); self.S = S; self.fps = fps; self.diseno = diseno
+    def __init__(self, libro, S, fps, diseno="completa", texto="minimo"):
+        self.libro = Path(libro); self.S = S; self.fps = fps; self.diseno = diseno; self.texto = texto
         self.W, self.H = int(1920 * S), int(1080 * S)
         g = json.loads((self.libro / "guion.json").read_text(encoding="utf-8"))
         self.enun = [e for e in g["enunciados"] if e["lineas"]]
@@ -86,7 +86,10 @@ class Escena:
             self.niebla = self._niebla(rng, int(win_w * 1.3), int(win_h * 1.3), 28 * S)
             # franja oscura degradada abajo, para leer los versos sobre la lámina
             y = np.arange(self.H, dtype=np.float32) / self.H
-            self.banda = (1.0 - 0.78 * np.clip((y - 0.6) / 0.3, 0, 1) ** 1.3)[:, None, None].astype(np.float32)
+            if texto == "minimo":     # solo una franja baja y suave: la imagen manda
+                self.banda = (1.0 - 0.55 * np.clip((y - 0.8) / 0.18, 0, 1) ** 1.5)[:, None, None].astype(np.float32)
+            else:
+                self.banda = (1.0 - 0.78 * np.clip((y - 0.6) / 0.3, 0, 1) ** 1.3)[:, None, None].astype(np.float32)
         else:
             win_w, win_h = int(660 * S), int(950 * S)
             self.win = (int(95 * S), (self.H - win_h) // 2, win_w, win_h)
@@ -462,22 +465,25 @@ class Escena:
                 reg = fr[y:y + h, x:x + w]
                 reg += (color - reg) * (m * a)
 
-    def bloque_enunciado(self, n):
-        """Versos de un enunciado, centrados abajo (diseño a pantalla completa)."""
-        clave = ("sub", n)
+    def bloque_enunciado(self, n, j=None):
+        """Versos de un enunciado, centrados abajo (diseño a pantalla completa). Con j, solo
+        el verso j, más chico y pegado al borde (texto mínimo)."""
+        clave = ("sub", n, j)
         if clave in self.cache:
             return self.cache[clave]
         S = self.S
         e = next(x for x in self.enun if x["n"] == n)
+        if j is not None:
+            e = dict(e, lineas=[e["lineas"][j]])
         ancho = int(1640 * S)
-        tam = int(46 * S)
+        tam = int((36 if j is not None else 46) * S)
         while True:
             f = ImageFont.truetype(FUENTE, tam)
             if max(f.getlength(l) for l in e["lineas"]) <= ancho or tam <= 22 * S:
                 break
             tam -= 1
         paso = int(tam * 1.38)
-        y = self.H - int(64 * S) - paso * len(e["lineas"])
+        y = self.H - int((48 if j is not None else 64) * S) - paso * len(e["lineas"])
         items = []
         for l in e["lineas"]:
             w = int(f.getlength(l)) + 8; h = paso
@@ -496,7 +502,10 @@ class Escena:
         return items
 
     def _subtitulos(self, fr, t, alfa):
-        """El enunciado que se dice (y el anterior, mientras se desvanece), abajo y centrado."""
+        """El enunciado que se dice (y el anterior, mientras se desvanece), abajo y centrado.
+        Con texto mínimo: solo el verso que suena, mientras suena."""
+        if self.texto == "minimo":
+            return self._subtitulo_minimo(fr, t, alfa)
         for i, e in enumerate(self.enun):
             sig = self.enun[i + 1]["ini"] if i + 1 < len(self.enun) else self.dur_voz - 0.6
             ini = e["ini"] - 0.2
@@ -515,6 +524,30 @@ class Escena:
                 reg *= 1.0 - sh * (0.55 * a)
                 color = C_VIVO * (1 - r) + C_ROJO * r
                 reg += (color - reg) * (m * a)
+
+    def _subtitulo_minimo(self, fr, t, alfa):
+        for e in self.enun:
+            if not (e["ini"] - 0.15 <= t <= e["fin"] + 0.35):
+                continue
+            # reparte el tiempo del enunciado entre sus versos según su largo
+            largos = np.cumsum([len(l) for l in e["lineas"]], dtype=np.float64)
+            cortes = e["ini"] + (e["fin"] - e["ini"]) * np.concatenate([[0], largos / largos[-1]])
+            for j in range(len(e["lineas"])):
+                ini, fin = cortes[j] - 0.15, cortes[j + 1] + (0.35 if j == len(e["lineas"]) - 1 else 0.0)
+                if not (ini <= t <= fin + 0.2):
+                    continue
+                a = suave((t - ini) / 0.2) * (1.0 - suave((t - fin) / 0.2)) * alfa
+                if a <= 0.002:
+                    continue
+                for it in self.bloque_enunciado(e["n"], j):
+                    h, w = it["m"].shape[:2]
+                    x, y = it["x"], it["y"]
+                    h = min(h, fr.shape[0] - y); w = min(w, fr.shape[1] - x)
+                    m, r, sh = it["m"][:h, :w], it["r"][:h, :w], it["s"][:h, :w]
+                    reg = fr[y:y + h, x:x + w]
+                    reg *= 1.0 - sh * (0.6 * a)
+                    color = C_VIVO * (1 - r) + C_ROJO * r
+                    reg += (color - reg) * (m * a)
 
     def _texto_centrado(self, fr, txt, y, tam, color, a, fuente=FUENTE):
         if a <= 0.002:
@@ -582,9 +615,9 @@ class Escena:
 ESC = None
 
 
-def _init(libro, S, fps, diseno="completa"):
+def _init(libro, S, fps, diseno="completa", texto="minimo"):
     global ESC
-    ESC = Escena(libro, S, fps, diseno)
+    ESC = Escena(libro, S, fps, diseno, texto)
 
 
 def _tramo(args):
@@ -609,16 +642,18 @@ def main():
     ap.add_argument("--tramo", help="inicio,fin en s: renderiza solo ese tramo (pruebas)")
     ap.add_argument("--diseno", choices=["completa", "ventana"], default="completa",
                     help="completa: lámina a pantalla completa y versos abajo; ventana: diseño anterior")
+    ap.add_argument("--texto", choices=["minimo", "completo"], default="minimo",
+                    help="minimo: solo el verso que suena, chico y abajo; completo: el enunciado entero")
     a = ap.parse_args()
     S, fps, crf, preset = CALIDADES[a.calidad]
     libro = Path(a.libro)
     if a.solo:
-        _init(libro, S, fps, a.diseno)
+        _init(libro, S, fps, a.diseno, a.texto)
         out = libro / "render" / a.png; out.mkdir(parents=True, exist_ok=True)
         for s in a.solo.split(","):
             Image.fromarray(ESC.cuadro(float(s))).save(out / f"t{float(s):07.2f}.png")
         print("muestras en", out); return
-    esc = Escena(libro, S, fps, a.diseno)
+    esc = Escena(libro, S, fps, a.diseno, a.texto)
     dest = libro / "render" / ("borrador" if a.calidad == "borrador" else "final")
     partes_dir = dest / "partes"; partes_dir.mkdir(parents=True, exist_ok=True)
     n = esc.nfr; k = max(1, a.procesos * 3)
@@ -631,7 +666,7 @@ def main():
     cortes = [f_ini + round(i * n / k) for i in range(k + 1)]
     trabajos = [(cortes[i], cortes[i + 1], str(partes_dir / f"p{i:03d}.mp4"), crf, preset) for i in range(k)]
     print(f"{a.calidad}: {esc.W}x{esc.H} @ {fps} fps, {n} cuadros, {esc.dur:.1f} s, {k} tramos", flush=True)
-    with Pool(a.procesos, initializer=_init, initargs=(libro, S, fps, a.diseno)) as pool:
+    with Pool(a.procesos, initializer=_init, initargs=(libro, S, fps, a.diseno, a.texto)) as pool:
         for i, (sal, rc) in enumerate(pool.imap_unordered(_tramo, trabajos), 1):
             print(f"tramo {i}/{k} {Path(sal).name} rc={rc}", flush=True)
             if rc != 0:
