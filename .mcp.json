@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "animalibros-titeres": {
+      "command": "bash",
+      "args": ["herramientas/mcp_titeres/arrancar.sh"]
+    }
+  }
+}

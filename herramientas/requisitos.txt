@@ -8,3 +8,4 @@ opencv-python-headless
 onnxruntime
 jsonschema
 pytest
+mcp>=2
