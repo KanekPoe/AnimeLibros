@@ -202,6 +202,15 @@ def main():
         voz, sr = sf.read(libro / "audio/voz/narracion.wav")
         for n, b in esc["bocas"].items():
             env = envolvente(voz, sr, g, b.get("enunciados", []), tramos, a.fps, solo_refran=b.get("refranes", False))
+            if b.get("metodo") == "rhubarb":
+                # mismos momentos de habla, pero la apertura sale de las formas de boca de Rhubarb
+                bj = libro / "audio/voz/boca.json"
+                if not bj.exists():
+                    import subprocess, sys
+                    subprocess.run([sys.executable, "-m", "boca", str(libro)], check=True,
+                                   cwd=Path(__file__).resolve().parent.parent)
+                ap = json.loads(bj.read_text())["apertura"]
+                env = {f: ap.get(str(f), 0.0) for f in env}
             man["bocas"][n] = dict(pieza=b["pieza"], abre_px=b["abre_px"] * k, grados=b.get("grados", 3),
                                    env={str(f): v for f, v in env.items()})
 

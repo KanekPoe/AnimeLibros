@@ -88,7 +88,8 @@ ESQUEMA = {
                 "properties": {"pieza": {"type": "string"}, "abre_px": {"type": "number", "minimum": 0},
                                "grados": {"type": "number"},
                                "enunciados": {"type": "array", "items": {"type": "integer"}},
-                               "refranes": {"type": "boolean"}},
+                               "refranes": {"type": "boolean"},
+                               "metodo": {"enum": ["volumen", "rhubarb"]}},   # opcional (fase 5)
             },
         },
         "luces": {
