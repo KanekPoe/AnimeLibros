@@ -7,7 +7,7 @@ Escribe en <libro>/master/ y copia lo publicable a $ANIMALIBROS_DATOS/publicar/<
 """
 import argparse, json, re, shutil, subprocess
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from rutas import PUBLICAR
 
 FUENTE = "/usr/share/fonts/truetype/freefont/FreeSerif.ttf"
@@ -37,19 +37,14 @@ def loudnorm(video, audio, salida, lufs=-14.0, tp=-1.5):
 
 def miniatura(libro, salida):
     W, H = 1280, 720
-    im = Image.new("RGB", (W, H), (13, 11, 9))
-    p = Image.open(libro / "fuente/ilustraciones/i014.jpg").convert("L")
-    p = ImageOps.autocontrast(p, cutoff=0.5)
-    m = int(p.width * 0.05)                       # quita el margen de papel del grabado
-    p = p.crop((m, m, p.width - m, p.height - m))
-    k = W * 0.62 / p.width
-    p = p.resize((int(p.width * k), int(p.height * k)), Image.LANCZOS)
-    top = int(p.height * 0.05)
-    p = p.crop((0, top, p.width, top + H))
-    tono = Image.merge("RGB", [p.point(lambda v, a=a, b=b: int(a + (b - a) * v / 255)) for a, b in ((16, 236), (12, 223), (9, 198))])
-    mask = Image.new("L", tono.size, 0); ImageDraw.Draw(mask).rectangle([0, 0, tono.width - 60, tono.height], fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(40))
-    im.paste(tono, (0, 0), mask)
+    # lámina horizontal a pantalla completa (el cuervo sobre el hombre, a la izquierda), oscurecida
+    # a la derecha para el título
+    p = Image.open(libro / "fuente/ilustraciones/i024.jpg").convert("L")
+    p = ImageOps.fit(ImageOps.autocontrast(p, cutoff=0.5), (W, H), Image.LANCZOS, bleed=0.02, centering=(0.0, 0.3))
+    im = Image.merge("RGB", [p.point(lambda v, a=a, b=b: int(a + (b - a) * v / 255)) for a, b in ((16, 236), (12, 223), (9, 198))])
+    sombra = Image.new("L", (W, 1))
+    sombra.putdata([int(215 * min(1.0, max(0.0, (x - 520) / 260))) for x in range(W)])
+    im.paste((13, 11, 9), (0, 0), sombra.resize((W, H)))
     d = ImageDraw.Draw(im)
     f1, f2, f3 = ImageFont.truetype(FUENTE, 118), ImageFont.truetype(FUENTE_IT, 46), ImageFont.truetype(FUENTE, 34)
     x = 770
