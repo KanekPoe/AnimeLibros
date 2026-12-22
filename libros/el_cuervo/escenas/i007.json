@@ -1,103 +1,174 @@
 {
- "_doc": "Ángeles que cruzan el cielo sobre el mar.",
+ "_doc": "Generada desde anotaciones_laminas.json con escenas_desde_cajas.py (i007).",
  "lamina": "i007",
  "escala": 2,
- "semilla": 50,
+ "semilla": 107,
+ "profundidad": {
+  "planos": 3,
+  "fuerza": 0.5
+ },
  "piezas": {
-  "angeles": {
+  "hombre": {
    "poligono": [
     [
-     80,
-     330
+     362,
+     392
     ],
     [
-     200,
-     270
+     362,
+     725
     ],
     [
-     300,
-     260
+     418,
+     725
     ],
     [
-     420,
-     280
+     440,
+     701
     ],
     [
-     430,
-     420
+     501,
+     707
     ],
     [
-     360,
-     500
+     502,
+     725
     ],
     [
-     250,
-     560
+     800,
+     725
     ],
     [
-     110,
-     540
+     780,
+     636
     ],
     [
-     70,
-     430
+     729,
+     623
+    ],
+    [
+     728,
+     602
+    ],
+    [
+     698,
+     561
+    ],
+    [
+     605,
+     541
+    ],
+    [
+     564,
+     513
+    ],
+    [
+     537,
+     410
+    ],
+    [
+     517,
+     401
+    ],
+    [
+     516,
+     443
+    ],
+    [
+     388,
+     443
+    ],
+    [
+     387,
+     388
     ]
    ],
-   "hueco": true,
+   "pivote": [
+    537,
+    725
+   ],
+   "z": 1,
    "mov": [
     {
-     "tipo": "deriva",
-     "px": [
-      5,
-      4
-     ],
-     "periodo": 8
+     "tipo": "respirar",
+     "amp": 0.005,
+     "periodo": 4.2
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     516,
+     401
+    ],
+    [
+     487,
+     393
+    ],
+    [
+     458,
+     367
+    ],
+    [
+     432,
+     370
+    ],
+    [
+     409,
+     387
+    ],
+    [
+     390,
+     387
+    ],
+    [
+     388,
+     464
+    ],
+    [
+     516,
+     464
+    ]
+   ],
+   "pivote": [
+    452,
+    465
+   ],
+   "padre": "hombre",
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 1.2,
+     "vel": 0.9
     },
     {
-     "tipo": "balanceo",
-     "grados": 1.0,
-     "periodo": 7
+     "tipo": "reaccion",
+     "evento": "golpes",
+     "grados": 3.0
     }
    ]
   }
  },
  "luces": [
   {
-   "tipo": "luna",
+   "tipo": "brillo",
    "zonas": [
     [
-     320,
-     580,
-     450,
-     625
+     323,
+     0,
+     969,
+     327
     ]
    ],
    "halo": [
-    385,
-    600,
-    90
+    646,
+    163,
+    516
    ],
-   "fuerza": 0.12,
-   "claro": 150,
-   "halo_peso": 0.3
-  }
- ],
- "voladores": [
-  {
-   "tipo": "ave",
-   "modo": "cruzar",
-   "zona": [
-    40,
-    60,
-    520,
-    250
-   ],
-   "tam": 4,
-   "cada": [
-    4,
-    8
-   ],
-   "vel": 60
+   "fuerza": 0.08
   }
  ]
 }

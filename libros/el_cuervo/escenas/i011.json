@@ -1,106 +1,205 @@
 {
- "_doc": "La sombra del cuervo en la ventana, entre la hiedra.",
+ "_doc": "Generada desde anotaciones_laminas.json con escenas_desde_cajas.py (i011).",
  "lamina": "i011",
  "escala": 2,
- "semilla": 78,
+ "semilla": 111,
+ "profundidad": {
+  "planos": 3,
+  "fuerza": 0.5
+ },
  "piezas": {
-  "cuervo": {
+  "hombre": {
    "poligono": [
     [
-     275,
-     360
+     461,
+     225
     ],
     [
-     300,
-     352
+     430,
+     243
     ],
     [
-     315,
-     365
+     416,
+     301
     ],
     [
-     330,
-     355
+     418,
+     332
     ],
     [
-     350,
-     352
+     447,
+     333
     ],
     [
-     335,
-     375
+     416,
+     481
     ],
     [
-     320,
-     395
+     446,
+     518
     ],
     [
-     305,
+     464,
+     636
+    ],
+    [
+     481,
+     630
+    ],
+    [
+     479,
+     535
+    ],
+    [
+     514,
+     541
+    ],
+    [
+     519,
+     617
+    ],
+    [
+     573,
+     623
+    ],
+    [
+     542,
+     594
+    ],
+    [
+     550,
+     489
+    ],
+    [
+     542,
      400
     ],
     [
-     295,
-     380
+     561,
+     431
+    ],
+    [
+     575,
+     410
+    ],
+    [
+     541,
+     253
+    ],
+    [
+     522,
+     229
     ]
    ],
+   "pivote": [
+    491,
+    638
+   ],
+   "z": 1,
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.005,
+     "periodo": 4.2
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     479,
+     157
+    ],
+    [
+     464,
+     187
+    ],
+    [
+     471,
+     212
+    ],
+    [
+     462,
+     224
+    ],
+    [
+     462,
+     246
+    ],
+    [
+     537,
+     246
+    ],
+    [
+     516,
+     219
+    ],
+    [
+     530,
+     185
+    ],
+    [
+     523,
+     161
+    ],
+    [
+     506,
+     150
+    ]
+   ],
+   "pivote": [
+    503,
+    247
+   ],
+   "padre": "hombre",
    "hueco": true,
    "z": 2,
    "mov": [
     {
-     "tipo": "balanceo",
-     "grados": 2.0,
-     "periodo": 2.5
-    }
-   ]
-  },
-  "hiedra": {
-   "poligono": [
-    [
-     150,
-     40
-    ],
-    [
-     260,
-     40
-    ],
-    [
-     260,
-     200
-    ],
-    [
-     150,
-     220
-    ]
-   ],
-   "pivote": [
-    205,
-    40
-   ],
-   "mov": [
+     "tipo": "cabeceo",
+     "grados": 1.2,
+     "vel": 0.9
+    },
     {
-     "tipo": "balanceo",
-     "grados": 0.6,
-     "periodo": 4.0
+     "tipo": "reaccion",
+     "evento": "golpes",
+     "grados": 3.0
     }
    ]
   }
  },
+ "luces": [
+  {
+   "tipo": "llama",
+   "zonas": [
+    [
+     320,
+     267,
+     391,
+     347
+    ]
+   ],
+   "halo": [
+    355,
+    307,
+    128
+   ],
+   "fuerza": 0.18
+  }
+ ],
  "voladores": [
   {
-   "tipo": "murcielago",
-   "modo": "cruzar",
-   "zona": [
-    50,
-    40,
-    520,
-    300
+   "tipo": "polilla",
+   "modo": "rondar",
+   "centro": [
+    355,
+    307
    ],
-   "tam": 6,
-   "cada": [
-    5,
-    10
+   "radio": [
+    71,
+    40
    ],
-   "vel": 90
+   "tam": 5
   }
  ]
 }

@@ -70,9 +70,13 @@ def familias(dir_titeres: Path, H: int, W: int) -> list[np.ndarray]:
             continue
         x0, y0 = int(p["caja"][0]), int(p["caja"][1])
         a = im[..., 3] > 127
-        h, w = min(a.shape[0], H - y0), min(a.shape[1], W - x0)
+        # la caja puede salirse un poco de la lámina (margen de recorte): se recorta a la lámina
+        ax0, ay0 = max(0, -x0), max(0, -y0)
+        X0, Y0 = max(0, x0), max(0, y0)
+        h, w = min(a.shape[0] - ay0, H - Y0), min(a.shape[1] - ax0, W - X0)
         m = fam.setdefault(raiz(n), np.zeros((H, W), bool))
-        m[y0:y0 + h, x0:x0 + w] |= a[:h, :w]
+        if h > 0 and w > 0:
+            m[Y0:Y0 + h, X0:X0 + w] |= a[ay0:ay0 + h, ax0:ax0 + w]
     return list(fam.values())
 
 
@@ -160,8 +164,12 @@ def pedido(libro: str, lam: str) -> dict | None:
 
 
 def vigente(dir_libro: Path, lam: str, n: int) -> bool:
+    """Al día si tiene ese número de planos y es más nuevo que la lámina y su base de títeres."""
     j = dir_libro / "profundidad" / lam / "planos.json"
-    return j.exists() and json.loads(j.read_text()).get("planos") == n
+    if not j.exists() or json.loads(j.read_text()).get("planos") != n:
+        return False
+    fuentes = [dir_libro / "fuente/ilustraciones" / f"{lam}.jpg", dir_libro / "titeres" / lam / "base.png"]
+    return all(j.stat().st_mtime >= f.stat().st_mtime for f in fuentes if f.exists())
 
 
 def libro(nombre: str, laminas=None, forzar=False, datos: Path | None = None) -> list[dict]:

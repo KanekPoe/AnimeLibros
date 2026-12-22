@@ -2,9 +2,9 @@
  "libro": "el_cuervo",
  "motor": "titeres",
  "procesos": 4,
- "segundos_reloj": 70.9,
+ "segundos_reloj": 344.7,
  "cuadros": 11235,
- "segundos_render_suma": 221.2,
+ "segundos_render_suma": 1174.4,
  "resumen": {
   "ok": 24,
   "vacio": 0,
@@ -16,18 +16,17 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 600,
-   "segundos_render": 1.31,
-   "ms_por_cuadro": 2.2,
-   "motivo": null,
-   "al_dia": true
+   "segundos_render": 113.73,
+   "ms_por_cuadro": 189.6,
+   "motivo": null
   },
   {
    "lamina": "i003",
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 593,
-   "segundos_render": 6.55,
-   "ms_por_cuadro": 11.1,
+   "segundos_render": 22.46,
+   "ms_por_cuadro": 37.9,
    "motivo": null
   },
   {
@@ -35,8 +34,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 204,
-   "segundos_render": 5.3,
-   "ms_por_cuadro": 26.0,
+   "segundos_render": 11.41,
+   "ms_por_cuadro": 55.9,
    "motivo": null
   },
   {
@@ -44,8 +43,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 157,
-   "segundos_render": 5.99,
-   "ms_por_cuadro": 38.2,
+   "segundos_render": 9.0,
+   "ms_por_cuadro": 57.3,
    "motivo": null
   },
   {
@@ -53,8 +52,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 122,
-   "segundos_render": 3.02,
-   "ms_por_cuadro": 24.7,
+   "segundos_render": 12.88,
+   "ms_por_cuadro": 105.6,
    "motivo": null
   },
   {
@@ -62,8 +61,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 223,
-   "segundos_render": 7.77,
-   "ms_por_cuadro": 34.8,
+   "segundos_render": 22.88,
+   "ms_por_cuadro": 102.6,
    "motivo": null
   },
   {
@@ -71,8 +70,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 1098,
-   "segundos_render": 12.31,
-   "ms_por_cuadro": 11.2,
+   "segundos_render": 39.22,
+   "ms_por_cuadro": 35.7,
    "motivo": null
   },
   {
@@ -80,8 +79,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 124,
-   "segundos_render": 1.93,
-   "ms_por_cuadro": 15.5,
+   "segundos_render": 14.98,
+   "ms_por_cuadro": 120.8,
    "motivo": null
   },
   {
@@ -89,8 +88,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 603,
-   "segundos_render": 9.9,
-   "ms_por_cuadro": 16.4,
+   "segundos_render": 59.27,
+   "ms_por_cuadro": 98.3,
    "motivo": null
   },
   {
@@ -98,8 +97,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 601,
-   "segundos_render": 12.8,
-   "ms_por_cuadro": 21.3,
+   "segundos_render": 24.86,
+   "ms_por_cuadro": 41.4,
    "motivo": null
   },
   {
@@ -107,8 +106,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 129,
-   "segundos_render": 1.7,
-   "ms_por_cuadro": 13.1,
+   "segundos_render": 17.89,
+   "ms_por_cuadro": 138.7,
    "motivo": null
   },
   {
@@ -116,18 +115,17 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 848,
-   "segundos_render": 9.5,
-   "ms_por_cuadro": 11.2,
-   "motivo": null,
-   "al_dia": true
+   "segundos_render": 117.6,
+   "ms_por_cuadro": 138.7,
+   "motivo": null
   },
   {
    "lamina": "i014",
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 632,
-   "segundos_render": 6.97,
-   "ms_por_cuadro": 11.0,
+   "segundos_render": 71.58,
+   "ms_por_cuadro": 113.3,
    "motivo": null
   },
   {
@@ -135,8 +133,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 628,
-   "segundos_render": 18.12,
-   "ms_por_cuadro": 28.8,
+   "segundos_render": 70.03,
+   "ms_por_cuadro": 111.5,
    "motivo": null
   },
   {
@@ -144,8 +142,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 345,
-   "segundos_render": 14.57,
-   "ms_por_cuadro": 42.2,
+   "segundos_render": 32.8,
+   "ms_por_cuadro": 95.1,
    "motivo": null
   },
   {
@@ -153,8 +151,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 606,
-   "segundos_render": 13.53,
-   "ms_por_cuadro": 22.3,
+   "segundos_render": 69.43,
+   "ms_por_cuadro": 114.6,
    "motivo": null
   },
   {
@@ -162,8 +160,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 592,
-   "segundos_render": 9.12,
-   "ms_por_cuadro": 15.4,
+   "segundos_render": 85.05,
+   "ms_por_cuadro": 143.7,
    "motivo": null
   },
   {
@@ -171,8 +169,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 621,
-   "segundos_render": 24.04,
-   "ms_por_cuadro": 38.7,
+   "segundos_render": 105.67,
+   "ms_por_cuadro": 170.2,
    "motivo": null
   },
   {
@@ -180,8 +178,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 357,
-   "segundos_render": 10.63,
-   "ms_por_cuadro": 29.8,
+   "segundos_render": 58.62,
+   "ms_por_cuadro": 164.2,
    "motivo": null
   },
   {
@@ -189,8 +187,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 289,
-   "segundos_render": 6.32,
-   "ms_por_cuadro": 21.9,
+   "segundos_render": 28.27,
+   "ms_por_cuadro": 97.8,
    "motivo": null
   },
   {
@@ -198,8 +196,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 605,
-   "segundos_render": 17.31,
-   "ms_por_cuadro": 28.6,
+   "segundos_render": 102.34,
+   "ms_por_cuadro": 169.2,
    "motivo": null
   },
   {
@@ -207,8 +205,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 207,
-   "segundos_render": 6.28,
-   "ms_por_cuadro": 30.3,
+   "segundos_render": 15.85,
+   "ms_por_cuadro": 76.6,
    "motivo": null
   },
   {
@@ -216,8 +214,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 447,
-   "segundos_render": 10.77,
-   "ms_por_cuadro": 24.1,
+   "segundos_render": 24.39,
+   "ms_por_cuadro": 54.6,
    "motivo": null
   },
   {
@@ -225,8 +223,8 @@
    "estado": "ok",
    "motor": "titeres",
    "cuadros": 604,
-   "segundos_render": 16.3,
-   "ms_por_cuadro": 27.0,
+   "segundos_render": 44.23,
+   "ms_por_cuadro": 73.2,
    "motivo": null
   }
  ]

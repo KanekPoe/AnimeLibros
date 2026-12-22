@@ -1,117 +1,183 @@
 {
- "_doc": "Entra el cuervo majestuoso; el narrador lo mira.",
+ "_doc": "Generada desde anotaciones_laminas.json con escenas_desde_cajas.py (i013).",
  "lamina": "i013",
  "escala": 2,
- "semilla": 92,
+ "semilla": 113,
  "profundidad": {
-  "_doc": "cortina y hombre al frente, ventana al fondo",
   "planos": 3,
-  "fuerza": 0.6
+  "fuerza": 0.5
  },
  "piezas": {
-  "cuervo": {
-   "caja": [
-    235,
-    190,
-    405,
-    262
-   ],
-   "umbral": 100,
-   "hueco": true,
-   "z": 2,
-   "mov": [
-    {
-     "tipo": "deriva",
-     "px": [
-      2.5,
-      1.8
-     ],
-     "periodo": 3.2
-    },
-    {
-     "tipo": "balanceo",
-     "grados": 1.6,
-     "periodo": 1.3
-    }
-   ]
-  },
   "hombre": {
    "poligono": [
     [
-     240,
-     330
+     140,
+     225
     ],
     [
-     300,
-     315
+     130,
+     238
+    ],
+    [
+     148,
+     289
+    ],
+    [
+     167,
+     296
+    ],
+    [
+     172,
+     326
+    ],
+    [
+     141,
+     322
+    ],
+    [
+     124,
+     299
+    ],
+    [
+     124,
+     328
+    ],
+    [
+     140,
+     347
+    ],
+    [
+     181,
+     357
+    ],
+    [
+     196,
+     413
+    ],
+    [
+     161,
+     504
+    ],
+    [
+     188,
+     594
+    ],
+    [
+     173,
+     628
+    ],
+    [
+     297,
+     619
+    ],
+    [
+     281,
+     590
+    ],
+    [
+     288,
+     530
+    ],
+    [
+     321,
+     573
     ],
     [
      345,
-     330
+     641
     ],
     [
-     350,
+     362,
+     647
+    ],
+    [
+     369,
+     637
+    ],
+    [
+     347,
+     563
+    ],
+    [
+     299,
      460
     ],
     [
-     330,
-     680
+     325,
+     480
     ],
     [
-     240,
-     680
+     328,
+     468
     ],
     [
-     235,
-     460
+     264,
+     348
+    ],
+    [
+     269,
+     288
+    ],
+    [
+     186,
+     288
+    ],
+    [
+     185,
+     250
+    ],
+    [
+     165,
+     260
     ]
    ],
    "pivote": [
-    290,
-    680
+    236,
+    649
    ],
+   "z": 1,
    "mov": [
     {
      "tipo": "respirar",
-     "amp": 0.004,
-     "periodo": 4.3
+     "amp": 0.005,
+     "periodo": 4.2
     }
    ]
   },
   "cabeza": {
    "poligono": [
     [
-     300,
-     322
+     186,
+     196
     ],
     [
-     315,
-     312
+     186,
+     307
     ],
     [
-     333,
-     316
+     265,
+     307
     ],
     [
-     340,
-     335
+     268,
+     266
     ],
     [
-     334,
-     356
+     231,
+     234
     ],
     [
-     316,
-     362
+     241,
+     218
     ],
     [
-     302,
-     350
+     237,
+     196
     ]
    ],
    "pivote": [
-    318,
-    365
+    236,
+    308
    ],
    "padre": "hombre",
    "hueco": true,
@@ -119,10 +185,79 @@
    "mov": [
     {
      "tipo": "cabeceo",
-     "grados": 1.0,
-     "vel": 1.0
+     "grados": 1.2,
+     "vel": 0.9
+    },
+    {
+     "tipo": "reaccion",
+     "evento": "golpes",
+     "grados": 3.0
+    }
+   ]
+  },
+  "cuervo": {
+   "caja": [
+    310,
+    105,
+    708,
+    503
+   ],
+   "umbral": 80,
+   "hueco": true,
+   "z": 3,
+   "pivote": [
+    509,
+    304
+   ],
+   "mov": [
+    {
+     "tipo": "deriva",
+     "px": [
+      4,
+      3
+     ],
+     "periodo": 2.2
+    },
+    {
+     "tipo": "balanceo",
+     "grados": 2.5,
+     "periodo": 1.1
     }
    ]
   }
- }
+ },
+ "luces": [
+  {
+   "tipo": "llama",
+   "zonas": [
+    [
+     1056,
+     266,
+     1217,
+     363
+    ]
+   ],
+   "halo": [
+    1136,
+    314,
+    257
+   ],
+   "fuerza": 0.18
+  }
+ ],
+ "voladores": [
+  {
+   "tipo": "polilla",
+   "modo": "rondar",
+   "centro": [
+    1136,
+    314
+   ],
+   "radio": [
+    161,
+    48
+   ],
+   "tam": 5
+  }
+ ]
 }

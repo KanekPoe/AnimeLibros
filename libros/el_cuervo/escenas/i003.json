@@ -1,26 +1,197 @@
 {
- "_doc": "i003: el narrador dormita junto a la lámpara; a su lado, la visión de Leonora. Coordenadas en px de la lámina original (556x800). Ver herramientas/titeres/LEEME.md.",
+ "_doc": "Generada desde anotaciones_laminas.json con escenas_desde_cajas.py (i003).",
  "lamina": "i003",
  "escala": 2,
- "semilla": 3,
+ "semilla": 103,
+ "profundidad": {
+  "planos": 3,
+  "fuerza": 0.5
+ },
  "piezas": {
-  "torso": {"poligono": [[232,452],[262,428],[300,412],[340,404],[356,412],[360,440],[352,466],[330,488],[300,505],[268,520],[240,515],[228,490]],
-            "pivote": [270,540], "z": 1,
-            "mov": [{"tipo": "respirar", "amp": 0.006, "periodo": 4.2}]},
-  "cabeza": {"poligono": [[347,418],[356,404],[372,398],[392,398],[406,404],[412,416],[410,430],[402,440],[392,444],[384,446],[376,452],[366,452],[356,446],[349,434]],
-             "pivote": [356,446], "padre": "torso", "hueco": true, "z": 2,
-             "mov": [{"tipo": "cabeceo", "grados": 1.2, "vel": 1.1}, {"tipo": "reaccion", "evento": "golpes", "grados": 4.0}]},
-  "mandibula": {"poligono": [[366,445],[376,443],[384,445],[386,452],[378,456],[368,455]],
-                "pivote": [370,446], "padre": "cabeza", "hueco": "boca", "z": 3},
-  "vision": {"poligono": [[398,430],[412,424],[428,426],[438,436],[440,456],[434,474],[422,486],[408,488],[398,478],[396,456]],
-             "pivote": [418,488], "z": 1,
-             "mov": [{"tipo": "respirar", "amp": 0.004, "periodo": 5.3}]}
+  "hombre": {
+   "poligono": [
+    [
+     852,
+     402
+    ],
+    [
+     838,
+     401
+    ],
+    [
+     831,
+     425
+    ],
+    [
+     766,
+     404
+    ],
+    [
+     735,
+     424
+    ],
+    [
+     661,
+     424
+    ],
+    [
+     591,
+     523
+    ],
+    [
+     543,
+     537
+    ],
+    [
+     543,
+     623
+    ],
+    [
+     735,
+     623
+    ],
+    [
+     769,
+     601
+    ],
+    [
+     825,
+     594
+    ],
+    [
+     830,
+     568
+    ],
+    [
+     805,
+     492
+    ],
+    [
+     839,
+     493
+    ],
+    [
+     827,
+     514
+    ],
+    [
+     842,
+     530
+    ]
+   ],
+   "pivote": [
+    707,
+    623
+   ],
+   "z": 1,
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.005,
+     "periodo": 4.2
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     673,
+     329
+    ],
+    [
+     653,
+     344
+    ],
+    [
+     638,
+     374
+    ],
+    [
+     662,
+     414
+    ],
+    [
+     650,
+     449
+    ],
+    [
+     735,
+     449
+    ],
+    [
+     735,
+     416
+    ],
+    [
+     728,
+     415
+    ],
+    [
+     735,
+     402
+    ],
+    [
+     735,
+     366
+    ],
+    [
+     711,
+     332
+    ]
+   ],
+   "pivote": [
+    678,
+    450
+   ],
+   "padre": "hombre",
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 1.2,
+     "vel": 0.9
+    },
+    {
+     "tipo": "reaccion",
+     "evento": "golpes",
+     "grados": 3.0
+    }
+   ]
+  }
  },
- "parpados": {
-  "narrador": {"centro": [370,432], "radios": [5,3], "pieza": "cabeza"},
-  "vision":   {"centro": [412.5,457], "radios": [4,2.2], "pieza": "vision", "intervalo": [3.0, 6.5]}
- },
- "bocas": {"narrador": {"pieza": "mandibula", "abre_px": 2.2, "enunciados": [4]}},
- "luces": [{"tipo": "llama", "zonas": [[438,300,470,356],[404,356,508,402],[428,396,482,412]], "halo": [455,380,170], "fuerza": 0.18}],
- "voladores": [{"tipo": "polilla", "modo": "rondar", "centro": [455,330], "radio": [34,26], "tam": 5}]
+ "luces": [
+  {
+   "tipo": "llama",
+   "zonas": [
+    [
+     401,
+     450,
+     452,
+     530
+    ]
+   ],
+   "halo": [
+    426,
+    490,
+    128
+   ],
+   "fuerza": 0.18
+  }
+ ],
+ "voladores": [
+  {
+   "tipo": "polilla",
+   "modo": "rondar",
+   "centro": [
+    426,
+    490
+   ],
+   "radio": [
+    51,
+    40
+   ],
+   "tam": 5
+  }
+ ]
 }

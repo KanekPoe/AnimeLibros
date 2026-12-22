@@ -1,89 +1,209 @@
 {
- "_doc": "El ángel en el pasaje; el cuervo vuela arriba a la derecha.",
+ "_doc": "Generada desde anotaciones_laminas.json con escenas_desde_cajas.py (i006).",
  "lamina": "i006",
  "escala": 2,
- "semilla": 43,
+ "semilla": 106,
+ "profundidad": {
+  "planos": 3,
+  "fuerza": 0.5
+ },
  "piezas": {
-  "cuervo": {
-   "caja": [
-    365,
-    195,
-    535,
-    312
+  "hombre": {
+   "poligono": [
+    [
+     847,
+     214
+    ],
+    [
+     846,
+     344
+    ],
+    [
+     683,
+     344
+    ],
+    [
+     682,
+     282
+    ],
+    [
+     673,
+     292
+    ],
+    [
+     665,
+     356
+    ],
+    [
+     635,
+     372
+    ],
+    [
+     643,
+     398
+    ],
+    [
+     622,
+     403
+    ],
+    [
+     617,
+     461
+    ],
+    [
+     592,
+     507
+    ],
+    [
+     595,
+     537
+    ],
+    [
+     499,
+     557
+    ],
+    [
+     491,
+     592
+    ],
+    [
+     518,
+     624
+    ],
+    [
+     460,
+     655
+    ],
+    [
+     457,
+     710
+    ],
+    [
+     884,
+     710
+    ],
+    [
+     884,
+     250
+    ],
+    [
+     861,
+     251
+    ]
    ],
-   "umbral": 100,
+   "pivote": [
+    716,
+    710
+   ],
+   "z": 1,
+   "mov": [
+    {
+     "tipo": "respirar",
+     "amp": 0.002,
+     "periodo": 4.2
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     755,
+     192
+    ],
+    [
+     733,
+     218
+    ],
+    [
+     733,
+     238
+    ],
+    [
+     723,
+     251
+    ],
+    [
+     733,
+     272
+    ],
+    [
+     705,
+     272
+    ],
+    [
+     683,
+     281
+    ],
+    [
+     683,
+     376
+    ],
+    [
+     846,
+     376
+    ],
+    [
+     846,
+     213
+    ],
+    [
+     825,
+     192
+    ]
+   ],
+   "pivote": [
+    765,
+    377
+   ],
+   "padre": "hombre",
    "hueco": true,
    "z": 2,
    "mov": [
     {
-     "tipo": "deriva",
-     "px": [
-      2.5,
-      1.8
-     ],
-     "periodo": 3.2
+     "tipo": "cabeceo",
+     "grados": 1.2,
+     "vel": 0.9
     },
     {
-     "tipo": "balanceo",
-     "grados": 1.6,
-     "periodo": 1.3
-    }
-   ]
-  },
-  "angel": {
-   "poligono": [
-    [
-     195,
-     340
-    ],
-    [
-     290,
-     335
-    ],
-    [
-     300,
-     450
-    ],
-    [
-     295,
-     640
-    ],
-    [
-     195,
-     640
-    ],
-    [
-     190,
-     450
-    ]
-   ],
-   "pivote": [
-    245,
-    640
-   ],
-   "mov": [
-    {
-     "tipo": "respirar",
-     "amp": 0.004,
-     "periodo": 5.0
+     "tipo": "reaccion",
+     "evento": "golpes",
+     "grados": 3.0
     }
    ]
   }
  },
  "luces": [
   {
-   "tipo": "luna",
+   "tipo": "llama",
    "zonas": [
     [
-     120,
-     55,
-     390,
-     280
+     468,
+     199,
+     645,
+     299
     ]
    ],
-   "fuerza": 0.12,
-   "claro": 150,
-   "halo_peso": 0.3
+   "halo": [
+    556,
+    249,
+    283
+   ],
+   "fuerza": 0.18
+  }
+ ],
+ "voladores": [
+  {
+   "tipo": "polilla",
+   "modo": "rondar",
+   "centro": [
+    556,
+    249
+   ],
+   "radio": [
+    177,
+    50
+   ],
+   "tam": 5
   }
  ]
 }

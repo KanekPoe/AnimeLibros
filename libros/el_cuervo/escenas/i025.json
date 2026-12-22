@@ -1,113 +1,260 @@
 {
- "_doc": "«…de esa sombra que en el suelo flota…» ¡Nunca más!",
+ "_doc": "Generada desde anotaciones_laminas.json con escenas_desde_cajas.py (i025).",
  "lamina": "i025",
  "escala": 2,
- "semilla": 176,
+ "semilla": 125,
+ "profundidad": {
+  "planos": 3,
+  "fuerza": 0.5
+ },
  "piezas": {
   "hombre": {
    "poligono": [
     [
-     100,
-     600
+     782,
+     407
     ],
     [
-     200,
+     751,
+     396
+    ],
+    [
+     750,
+     483
+    ],
+    [
+     645,
+     483
+    ],
+    [
+     644,
+     437
+    ],
+    [
+     618,
+     451
+    ],
+    [
+     620,
+     494
+    ],
+    [
+     595,
+     567
+    ],
+    [
+     563,
+     586
+    ],
+    [
+     563,
+     596
+    ],
+    [
+     586,
+     595
+    ],
+    [
+     605,
+     610
+    ],
+    [
+     637,
+     604
+    ],
+    [
+     681,
      560
     ],
     [
-     280,
-     530
+     747,
+     593
     ],
     [
-     380,
-     570
+     820,
+     588
     ],
     [
-     380,
-     640
+     820,
+     560
     ],
     [
-     250,
-     700
+     790,
+     503
     ],
     [
-     100,
-     700
+     792,
+     432
     ]
    ],
    "pivote": [
-    240,
-    700
+    705,
+    610
    ],
+   "z": 1,
    "mov": [
     {
      "tipo": "respirar",
      "amp": 0.005,
-     "periodo": 5.5
+     "periodo": 4.2
+    }
+   ]
+  },
+  "cabeza": {
+   "poligono": [
+    [
+     666,
+     396
+    ],
+    [
+     679,
+     410
+    ],
+    [
+     645,
+     436
+    ],
+    [
+     645,
+     501
+    ],
+    [
+     750,
+     501
+    ],
+    [
+     750,
+     396
+    ]
+   ],
+   "pivote": [
+    698,
+    502
+   ],
+   "padre": "hombre",
+   "hueco": true,
+   "z": 2,
+   "mov": [
+    {
+     "tipo": "cabeceo",
+     "grados": 1.2,
+     "vel": 0.9
+    },
+    {
+     "tipo": "reaccion",
+     "evento": "golpes",
+     "grados": 3.0
     }
    ]
   },
   "cuervo": {
    "poligono": [
     [
-     316,
-     40
+     735,
+     24
     ],
     [
-     326,
+     729,
      35
     ],
     [
-     334,
-     44
+     761,
+     39
     ],
     [
-     332,
-     62
+     759,
+     169
     ],
     [
-     318,
-     64
+     736,
+     163
     ],
     [
-     313,
-     52
+     736,
+     329
+    ],
+    [
+     961,
+     329
+    ],
+    [
+     961,
+     235
+    ],
+    [
+     889,
+     112
+    ],
+    [
+     847,
+     60
+    ],
+    [
+     791,
+     11
+    ],
+    [
+     771,
+     9
     ]
    ],
    "pivote": [
-    324,
-    66
+    835,
+    329
    ],
    "hueco": true,
    "z": 3,
    "mov": [
+    {
+     "tipo": "balanceo",
+     "grados": 1.0,
+     "periodo": 3.1
+    },
     {
      "tipo": "cabeceo",
      "grados": 1.5,
      "vel": 0.7
     },
     {
-     "tipo": "mirar",
+     "tipo": "reaccion",
      "evento": "refranes",
-     "grados": 8
+     "grados": 4.0
     }
    ]
   }
  },
  "luces": [
   {
-   "tipo": "brillo",
+   "tipo": "llama",
    "zonas": [
     [
-     270,
-     40,
-     380,
-     115
+     540,
+     436,
+     622,
+     554
     ]
    ],
-   "fuerza": 0.14,
-   "claro": 140,
-   "halo_peso": 0.3
+   "halo": [
+    581,
+    495,
+    188
+   ],
+   "fuerza": 0.18
+  }
+ ],
+ "voladores": [
+  {
+   "tipo": "polilla",
+   "modo": "rondar",
+   "centro": [
+    581,
+    495
+   ],
+   "radio": [
+    82,
+    59
+   ],
+   "tam": 5
   }
  ]
 }
