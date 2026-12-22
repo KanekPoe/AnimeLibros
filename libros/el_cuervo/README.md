@@ -4,10 +4,10 @@
 |---|---|
 | Obra | «The Raven» (1845), Edgar Allan Poe (m. 1849) |
 | Traducción | Juan Antonio Pérez Bonalde (1887; m. 1892) |
-| Ilustraciones | Gustave Doré, 26 grabados para Harper & Brothers (1884; m. 1883) |
-| Estado legal | Dominio público en México, EE. UU. y la UE (autor, traductor e ilustrador fallecidos hace más de 100 años) |
+| Láminas | 24 generadas con IA al estilo de Doré (`laminas_nuevas.json`); viñetas del título y del final (i002, i026) de Gustave Doré (Harper & Brothers, 1884; m. 1883) |
+| Estado legal | Texto, traducción y viñetas de Doré: dominio público en México, EE. UU. y la UE (autor, traductor e ilustrador fallecidos hace más de 100 años) |
 | Fuente del texto | *Poemas* de Poe (Montevideo: Claudio García, 1919), Project Gutenberg #25807, `25807.txt` sha256 `d0f38ff5…0e9b341` |
-| Fuente de las láminas | Project Gutenberg #17192, `17192-h.zip` sha256 `7d63c6f7…0fcf14fb` (láminas de ~550×800 px) |
+| Fuente de los grabados originales | Project Gutenberg #17192, `17192-h.zip` sha256 `7d63c6f7…0fcf14fb` (láminas de ~550×800 px) |
 
 Project Gutenberg no se menciona dentro del video: su marca tiene condiciones propias. Las obras sí son libres.
 

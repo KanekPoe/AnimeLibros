@@ -82,17 +82,18 @@ def main():
     pub = PUBLICAR / slug; pub.mkdir(parents=True, exist_ok=True)
     (pub / "capitulos.txt").write_text("\n".join(caps) + "\n", encoding="utf-8")
     desc = f"""El cuervo — Edgar Allan Poe
-Traducción de Juan Antonio Pérez Bonalde · Ilustraciones de Gustave Doré
+Traducción de Juan Antonio Pérez Bonalde · Láminas hechas con IA al estilo de Gustave Doré
 
-Uno de los poemas más famosos de la literatura, en la clásica traducción venezolana de Pérez Bonalde (1887), acompañado por los 26 grabados que Gustave Doré dibujó para la edición de 1884.
+Uno de los poemas más famosos de la literatura, en la clásica traducción venezolana de Pérez Bonalde (1887), con láminas nuevas generadas con inteligencia artificial, inspiradas en los grabados que Gustave Doré dibujó para la edición de 1884.
 
 Capítulos
 {chr(10).join(caps)}
 
 Créditos
 · Texto: «The Raven» (1845), Edgar Allan Poe. Traducción: Juan Antonio Pérez Bonalde (1887), según la edición de «Poemas» (Montevideo, Claudio García, 1919).
-· Ilustraciones: Gustave Doré, para «The Raven» (Harper & Brothers, Nueva York, 1884).
-· Texto e ilustraciones son obras de dominio público.
+· Láminas: generadas con IA al estilo de Gustave Doré y animadas para este video.
+· Viñetas del título y del final: Gustave Doré, para «The Raven» (Harper & Brothers, Nueva York, 1884).
+· El poema, la traducción y las viñetas de Doré son obras de dominio público.
 · Narración: voz sintética. Ambiente sonoro: sintetizado para este video.
 
 #ElCuervo #EdgarAllanPoe #Poesía #GustaveDoré #LibrosAnimados

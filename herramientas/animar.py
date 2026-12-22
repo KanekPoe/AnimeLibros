@@ -585,7 +585,7 @@ class Escena:
         self._texto_centrado(fr, "EL CUERVO", int(600 * S), int(104 * S), C_VIVO, a)
         a2 = suave((t - 1.6) / 1.4) * (1.0 - suave((t - (prim - 2.0)) / 1.4))
         self._texto_centrado(fr, "Edgar Allan Poe", int(760 * S), int(46 * S), C_VIVO, a2, FUENTE_IT)
-        self._texto_centrado(fr, "traducción de Juan Antonio Pérez Bonalde  ·  ilustraciones de Gustave Doré", int(840 * S), int(30 * S), C_TENUE, a2)
+        self._texto_centrado(fr, "traducción de Juan Antonio Pérez Bonalde  ·  láminas hechas con IA al estilo de Gustave Doré", int(840 * S), int(30 * S), C_TENUE, a2)
 
     def _final(self, fr, t):
         S = self.S
@@ -595,7 +595,7 @@ class Escena:
         self._texto_centrado(fr, "FIN", int(680 * S), int(72 * S), C_VIVO, a)
         a2 = suave((t - t0 - 1.0) / 1.2) * (1.0 - suave((t - (self.dur - 1.3)) / 1.2))
         self._texto_centrado(fr, "«El cuervo» (1845), de Edgar Allan Poe  ·  traducción de Juan Antonio Pérez Bonalde (1887)", int(800 * S), int(28 * S), C_TENUE, a2)
-        self._texto_centrado(fr, "Ilustraciones de Gustave Doré (1884)  ·  obras de dominio público  ·  narración con voz sintética", int(850 * S), int(28 * S), C_TENUE, a2)
+        self._texto_centrado(fr, "Láminas generadas con IA al estilo de Gustave Doré  ·  viñetas de Doré (1884)  ·  narración con voz sintética", int(850 * S), int(28 * S), C_TENUE, a2)
 
     def _polvo(self, fr, t):
         p, S = self.polvo, self.S
