@@ -1,0 +1,12 @@
+{
+ "_doc": "Voces de Gemini. narrador lee todo; cada pasaje (grupo 1 del patrón, sobre el texto de voz) lo dice su personaje. tono en semitonos; eco 0-1. Sin este archivo, voz.py usa Kokoro.",
+ "modelo": "gemini-3.8-flash-tts",
+ "narrador": {"voz": "Enceladus", "indicacion": "[somber] "},
+ "personajes": {
+  "cuervo": {"voz": "Algenib", "indicacion": "[somber] ", "tono": -2.0, "eco": 0.35, "ganancia_db": 2.0}
+ },
+ "pasajes": [
+  {"personaje": "cuervo", "patron": "^Dijo el cuervo: (¡Nunca más!)$"},
+  {"personaje": "cuervo", "patron": "al graznar: (¡Nunca jamás!)$"}
+ ]
+}

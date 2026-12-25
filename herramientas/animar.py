@@ -105,7 +105,7 @@ class Escena:
         for i, c in enumerate(cambios):
             c.append(cambios[i + 1][0] if i + 1 < len(cambios) else self.enun[-1]["fin"] + 1.2)
         self.tramos = cambios      # [inicio, lamina, fin]
-        self.refranes = [e["ini"] for e in self.enun if e["voz"].startswith("Dijo el cuervo") or REFRAN.search(" ".join(e["lineas"][-1:]))]
+        self.refranes = [e.get("personaje_ini", e["ini"]) for e in self.enun if e["voz"].startswith("Dijo el cuervo") or REFRAN.search(" ".join(e["lineas"][-1:]))]
 
     def _estrofas(self):
         est = {}

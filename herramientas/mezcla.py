@@ -121,7 +121,7 @@ def main():
         if v.startswith("La ventana abrí"):
             pegar(mezcla, alas, e["ini"] + 1.0, db(-20), 0.6)
         if v.startswith("Dijo el cuervo") or re.search(r"[Nn]unca jamás!?$", v):
-            pegar(mezcla, bum, e["ini"] + 0.15, db(-13), 0.5)
+            pegar(mezcla, bum, e.get("personaje_ini", e["ini"] + 0.15), db(-13), 0.5)
     mezcla += amb
     pico = np.abs(mezcla).max()
     if pico > 0.97:

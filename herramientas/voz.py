@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Narración de un poema con Kokoro (local, CPU) y guion con tiempos.
+"""Narración de un poema y guion con tiempos.
+
+Motor: Gemini si existe libros/<libro>/voces.json (ver voz_gemini.py); si no, Kokoro (local, CPU).
 
 Lee poema.txt (formato en su cabecera), sintetiza cada enunciado por separado,
 los une con pausas controladas y escribe:
@@ -94,19 +96,37 @@ def recortar(a, umbral=0.004):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--libro", required=True)
+    ap.add_argument("--motor", choices=["auto", "gemini", "kokoro"], default="auto")
     ap.add_argument("--voz", default="em_alex")
     ap.add_argument("--velocidad", type=float, default=0.88)
     ap.add_argument("--titulo", default="El cuervo. De Edgar Allan Poe. Traducción de Juan Antonio Pérez Bonalde.")
     a = ap.parse_args()
 
-    from kokoro_onnx import Kokoro
-    k = Kokoro(str(MODELOS / "kokoro-v1.0.onnx"), str(MODELOS / "voices-v1.0.bin"))
-
     libro = Path(a.libro)
+    conf = Path(__file__).resolve().parent.parent / "libros" / libro.resolve().name / "voces.json"
+    gemini = a.motor == "gemini" or (a.motor == "auto" and conf.exists())
+    if not gemini:
+        from kokoro_onnx import Kokoro
+        k = Kokoro(str(MODELOS / "kokoro-v1.0.onnx"), str(MODELOS / "voices-v1.0.bin"))
     estrofas = leer_poema(libro / "fuente/texto/poema.txt")
     tomas = libro / "audio/voz/tomas"; tomas.mkdir(parents=True, exist_ok=True)
 
+    if gemini:
+        from voz_gemini import Voces
+        voces = Voces(json.loads(conf.read_text(encoding="utf-8")), tomas)
+        a.voz, a.velocidad = f"gemini:{voces.c['narrador']['voz']}", 1.0
+        voces.prepara([texto_para_voz(a.titulo)] + [texto_para_voz(u["voz"]) for est in estrofas for u in est])
+        for d in voces.dudas:
+            print("  ⚠ toma por revisar:", *d)
+
+    entra = {}      # n → segundo de la toma en que habla el personaje
+
     def sintetizar(texto, n):
+        if gemini:
+            audio, s = voces.sintetizar(texto)
+            if s is not None:
+                entra[n] = s
+            return audio
         clave = hashlib.sha1(f"{a.voz}|{a.velocidad}|{texto}".encode()).hexdigest()[:12]
         f = tomas / f"{n:03d}_{clave}.wav"
         if f.exists():
@@ -135,6 +155,8 @@ def main():
             print(f"{n:03d} est{ie+1:02d} {len(au)/SR:5.2f}s  {texto[:70]}", flush=True)
             enunciados.append(dict(n=n, estrofa=ie, lamina=u["lamina"], lineas=u["lineas"], voz=texto,
                                    ini=round(t, 3), fin=round(t + len(au) / SR, 3)))
+            if n in entra:
+                enunciados[-1]["personaje_ini"] = round(t + entra[n], 3)
             partes.append(au); t += len(au) / SR; n += 1
         p = P_ESTROFA if ie < len(estrofas) - 1 else P_FINAL
         partes.append(np.zeros(int(p * SR), np.float32)); t += p

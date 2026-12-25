@@ -77,7 +77,7 @@ def eventos(g, tramos):
         if e["lineas"] and (e["voz"].startswith("Dijo el cuervo") or REFRAN.search(" ".join(e["lineas"][-1:]))):
             m = REFRAN.search(e["voz"])
             # el refrán está al final del enunciado: aprox. el último segundo y medio
-            refranes.append([round(max(e["ini"], e["fin"] - 1.5), 3), e["fin"]])
+            refranes.append([e.get("personaje_ini", round(max(e["ini"], e["fin"] - 1.5), 3)), e["fin"]])
     dentro = lambda t: any(a <= t <= b for a, b in tramos)
     return dict(golpes=[t for t in golpes if dentro(t)], refranes=[r for r in refranes if dentro(r[0])])
 
