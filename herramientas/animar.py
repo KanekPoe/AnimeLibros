@@ -21,7 +21,7 @@ los cuadros animados; el acabado (entintado, cámara, niebla, versos, polvo, gra
 Si la escena pide «profundidad» y hay planos en <libro>/profundidad/<lámina>/ (python -m
 profundidad), la cámara mueve cada plano a su ritmo (paralaje).
 """
-import argparse, json, math, os, re, subprocess, sys
+import argparse, hashlib, json, math, os, re, subprocess, sys
 from multiprocessing import Pool
 from pathlib import Path
 import numpy as np
@@ -624,11 +624,13 @@ def _tramo(args):
     f0, f1, salida, crf, preset = args
     W, H, fps = ESC.W, ESC.H, ESC.fps
     cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps),
-           "-i", "-", "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-threads", "1", "-pix_fmt", "yuv420p", salida]
+           "-i", "-", "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-threads", "1", "-pix_fmt", "yuv420p", salida + ".tmp.mp4"]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for f in range(f0, f1):
         p.stdin.write(ESC.cuadro(f / fps).tobytes())
     p.stdin.close(); p.wait()
+    if p.returncode == 0:
+        os.replace(salida + ".tmp.mp4", salida)      # solo queda con su nombre si se terminó
     return salida, p.returncode
 
 
@@ -640,6 +642,9 @@ def main():
     ap.add_argument("--solo", help="tiempos en s separados por coma: guarda PNG en vez de video")
     ap.add_argument("--png", default="muestras")
     ap.add_argument("--tramo", help="inicio,fin en s: renderiza solo ese tramo (pruebas)")
+    ap.add_argument("--reanudar", action="store_true",
+                    help="tramos cortos que se conservan: si se interrumpe, repetir el comando sigue donde iba "
+                         "(solo si no cambiaron láminas ni escenas)")
     ap.add_argument("--diseno", choices=["completa", "ventana"], default="completa",
                     help="completa: lámina a pantalla completa y versos abajo; ventana: diseño anterior")
     ap.add_argument("--texto", choices=["minimo", "completo"], default="minimo",
@@ -663,16 +668,24 @@ def main():
         f_ini, n = int(round(t_a * fps)), int(round((t_b - t_a) * fps))
         k = max(1, min(k, n // 6))
         partes_dir = dest / f"partes_{t_a:g}_{t_b:g}"; partes_dir.mkdir(parents=True, exist_ok=True)
+    if a.reanudar:
+        k = max(k, n // (10 * fps))
+        firma = hashlib.sha1((libro / "guion.json").read_bytes() + f"{a.calidad}{a.diseno}{a.texto}{f_ini}{n}{k}".encode()).hexdigest()[:10]
+        partes_dir = dest / f"partes_r_{firma}"; partes_dir.mkdir(parents=True, exist_ok=True)
     cortes = [f_ini + round(i * n / k) for i in range(k + 1)]
     trabajos = [(cortes[i], cortes[i + 1], str(partes_dir / f"p{i:03d}.mp4"), crf, preset) for i in range(k)]
+    todos = trabajos
+    if a.reanudar:
+        trabajos = [t for t in todos if not Path(t[2]).exists()]
+        print(f"reanudar: {len(todos) - len(trabajos)} de {len(todos)} tramos ya estaban", flush=True)
     print(f"{a.calidad}: {esc.W}x{esc.H} @ {fps} fps, {n} cuadros, {esc.dur:.1f} s, {k} tramos", flush=True)
     with Pool(a.procesos, initializer=_init, initargs=(libro, S, fps, a.diseno, a.texto)) as pool:
         for i, (sal, rc) in enumerate(pool.imap_unordered(_tramo, trabajos), 1):
-            print(f"tramo {i}/{k} {Path(sal).name} rc={rc}", flush=True)
+            print(f"tramo {i}/{len(trabajos)} {Path(sal).name} rc={rc}", flush=True)
             if rc != 0:
                 sys.exit(f"falló {sal}")
     lista = partes_dir / "lista.txt"
-    lista.write_text("".join(f"file '{Path(t[2]).name}'\n" for t in trabajos))
+    lista.write_text("".join(f"file '{Path(t[2]).name}'\n" for t in todos))
     salida = dest / ("video_sin_audio.mp4" if not a.tramo else f"tramo_{t_a:g}_{t_b:g}_sin_audio.mp4")
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lista), "-c", "copy", str(salida)], check=True)
     print("listo:", salida)

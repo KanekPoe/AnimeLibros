@@ -2,9 +2,9 @@
  "libro": "el_cuervo",
  "motor": "titeres",
  "procesos": 4,
- "segundos_reloj": 4.8,
- "cuadros": 11235,
- "segundos_render_suma": 0,
+ "segundos_reloj": 454.0,
+ "cuadros": 15968,
+ "segundos_render_suma": 1583.0,
  "resumen": {
   "ok": 24,
   "vacio": 0,
@@ -15,241 +15,217 @@
    "lamina": "i001",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 600,
-   "segundos_render": 103.06,
-   "ms_por_cuadro": 171.8,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 826,
+   "segundos_render": 139.66,
+   "ms_por_cuadro": 169.1,
+   "motivo": null
   },
   {
    "lamina": "i003",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 593,
-   "segundos_render": 22.46,
-   "ms_por_cuadro": 37.9,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 829,
+   "segundos_render": 30.94,
+   "ms_por_cuadro": 37.3,
+   "motivo": null
   },
   {
    "lamina": "i004",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 204,
-   "segundos_render": 11.41,
-   "ms_por_cuadro": 55.9,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 274,
+   "segundos_render": 12.56,
+   "ms_por_cuadro": 45.8,
+   "motivo": null
   },
   {
    "lamina": "i005",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 157,
-   "segundos_render": 9.0,
-   "ms_por_cuadro": 57.3,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 201,
+   "segundos_render": 10.78,
+   "ms_por_cuadro": 53.6,
+   "motivo": null
   },
   {
    "lamina": "i006",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 122,
-   "segundos_render": 12.88,
-   "ms_por_cuadro": 105.6,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 131,
+   "segundos_render": 13.08,
+   "ms_por_cuadro": 99.9,
+   "motivo": null
   },
   {
    "lamina": "i007",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 223,
-   "segundos_render": 22.88,
-   "ms_por_cuadro": 102.6,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 335,
+   "segundos_render": 33.33,
+   "ms_por_cuadro": 99.5,
+   "motivo": null
   },
   {
    "lamina": "i008",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 1098,
-   "segundos_render": 39.22,
-   "ms_por_cuadro": 35.7,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 1507,
+   "segundos_render": 53.09,
+   "ms_por_cuadro": 35.2,
+   "motivo": null
   },
   {
    "lamina": "i009",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 124,
-   "segundos_render": 14.98,
-   "ms_por_cuadro": 120.8,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 157,
+   "segundos_render": 16.68,
+   "ms_por_cuadro": 106.2,
+   "motivo": null
   },
   {
    "lamina": "i010",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 603,
-   "segundos_render": 59.27,
-   "ms_por_cuadro": 98.3,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 862,
+   "segundos_render": 73.04,
+   "ms_por_cuadro": 84.7,
+   "motivo": null
   },
   {
    "lamina": "i011",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 601,
-   "segundos_render": 24.86,
-   "ms_por_cuadro": 41.4,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 797,
+   "segundos_render": 32.3,
+   "ms_por_cuadro": 40.5,
+   "motivo": null
   },
   {
    "lamina": "i012",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 129,
-   "segundos_render": 17.89,
-   "ms_por_cuadro": 138.7,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 164,
+   "segundos_render": 20.78,
+   "ms_por_cuadro": 126.7,
+   "motivo": null
   },
   {
    "lamina": "i013",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 848,
-   "segundos_render": 117.6,
-   "ms_por_cuadro": 138.7,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 1146,
+   "segundos_render": 152.91,
+   "ms_por_cuadro": 133.4,
+   "motivo": null
   },
   {
    "lamina": "i014",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 632,
-   "segundos_render": 71.58,
-   "ms_por_cuadro": 113.3,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 903,
+   "segundos_render": 109.72,
+   "ms_por_cuadro": 121.5,
+   "motivo": null
   },
   {
    "lamina": "i015",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 628,
-   "segundos_render": 70.03,
-   "ms_por_cuadro": 111.5,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 921,
+   "segundos_render": 99.76,
+   "ms_por_cuadro": 108.3,
+   "motivo": null
   },
   {
    "lamina": "i016",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 345,
-   "segundos_render": 32.8,
-   "ms_por_cuadro": 95.1,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 434,
+   "segundos_render": 37.15,
+   "ms_por_cuadro": 85.6,
+   "motivo": null
   },
   {
    "lamina": "i017",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 606,
-   "segundos_render": 69.43,
-   "ms_por_cuadro": 114.6,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 917,
+   "segundos_render": 107.73,
+   "ms_por_cuadro": 117.5,
+   "motivo": null
   },
   {
    "lamina": "i018",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 592,
-   "segundos_render": 85.05,
-   "ms_por_cuadro": 143.7,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 874,
+   "segundos_render": 112.39,
+   "ms_por_cuadro": 128.6,
+   "motivo": null
   },
   {
    "lamina": "i019",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 621,
-   "segundos_render": 105.67,
-   "ms_por_cuadro": 170.2,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 937,
+   "segundos_render": 152.92,
+   "ms_por_cuadro": 163.2,
+   "motivo": null
   },
   {
    "lamina": "i020",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 357,
-   "segundos_render": 58.62,
-   "ms_por_cuadro": 164.2,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 572,
+   "segundos_render": 82.75,
+   "ms_por_cuadro": 144.7,
+   "motivo": null
   },
   {
    "lamina": "i021",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 289,
-   "segundos_render": 28.27,
-   "ms_por_cuadro": 97.8,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 396,
+   "segundos_render": 38.93,
+   "ms_por_cuadro": 98.3,
+   "motivo": null
   },
   {
    "lamina": "i022",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 605,
-   "segundos_render": 102.34,
-   "ms_por_cuadro": 169.2,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 864,
+   "segundos_render": 131.75,
+   "ms_por_cuadro": 152.5,
+   "motivo": null
   },
   {
    "lamina": "i023",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 207,
-   "segundos_render": 15.85,
-   "ms_por_cuadro": 76.6,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 289,
+   "segundos_render": 21.36,
+   "ms_por_cuadro": 73.9,
+   "motivo": null
   },
   {
    "lamina": "i024",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 447,
-   "segundos_render": 24.39,
-   "ms_por_cuadro": 54.6,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 662,
+   "segundos_render": 29.88,
+   "ms_por_cuadro": 45.1,
+   "motivo": null
   },
   {
    "lamina": "i025",
    "estado": "ok",
    "motor": "titeres",
-   "cuadros": 604,
-   "segundos_render": 44.23,
-   "ms_por_cuadro": 73.2,
-   "motivo": null,
-   "al_dia": true
+   "cuadros": 970,
+   "segundos_render": 69.48,
+   "ms_por_cuadro": 71.6,
+   "motivo": null
   }
  ]
 }
